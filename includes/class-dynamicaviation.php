@@ -38,6 +38,7 @@ class Dynamic_Aviation_Core {
 		require_once $plugin_dir_path . 'includes/class-dynamicaviation-utilities.php';
 
 		//admin
+		require_once $plugin_dir_path . 'submodules/dy-core/integrations/tabulator.php';
 		require_once $plugin_dir_path . 'admin/class-dynamicaviation-settings.php';
 		require_once $plugin_dir_path . 'includes/class-dynamicaviation-post-type.php';
 		require_once $plugin_dir_path . 'includes/class-dynamicaviation-meta-box.php';

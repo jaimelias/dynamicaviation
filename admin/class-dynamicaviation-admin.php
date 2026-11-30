@@ -27,7 +27,7 @@ class Dynamic_Aviation_Admin {
 		}
 	}
 
-	public function enqueue_scripts() {
+	public function enqueue_scripts(string $hook_suffix = '') {
 
 		global $dy_aviation_load_admin_scripts;
 
@@ -35,7 +35,14 @@ class Dynamic_Aviation_Admin {
 		{
 			wp_enqueue_script('algolia', '//cdn.jsdelivr.net/algoliasearch/3/algoliasearch.min.js', array( 'jquery' ), $this->version, true);			
 			wp_enqueue_script('algolia_autocomplete', '//cdn.jsdelivr.net/autocomplete.js/0/autocomplete.min.js', array( 'jquery' ), $this->version, true );			
-			wp_enqueue_script( $this->id, $this->plugin_dir_url . 'js/dynamicaviation-admin.js', array( 'jquery', 'algolia', 'algolia_autocomplete', 'hot'), time(), true );
+			$dependencies = ['jquery', 'algolia', 'algolia_autocomplete'];
+
+			if (in_array($hook_suffix, ['post.php', 'post-new.php'], true)) {
+				dy_enqueue_table_assets();
+				$dependencies[] = 'dy-table-adapter';
+			}
+
+			wp_enqueue_script( $this->id, $this->plugin_dir_url . 'js/dynamicaviation-admin.js', $dependencies, time(), true );
 			wp_add_inline_script($this->id, $this->utilities->plugin_public_args(), 'before');
 			wp_add_inline_script($this->id, $this->utilities->algoliasearch_after(), 'before');
 		}

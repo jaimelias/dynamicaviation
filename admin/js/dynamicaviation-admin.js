@@ -1,8 +1,7 @@
 jQuery(() => {
-	
-	if(jQuery('#aircraft_rates_table').length > 0)
-	{
-		initGridsFromTextArea();
+	const flightsMetabox = document.getElementById('aircraft_settings');
+	if (flightsMetabox) {
+		window.dyTables.mountAll(flightsMetabox);
 	}
 
 
