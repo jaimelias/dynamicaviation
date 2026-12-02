@@ -38,6 +38,22 @@ const aircraft_datepicker = () =>	{
 
 
 
+const syncAircraftSearchErrors = form => {
+	form.find('[data-error]').each((_, field) => {
+		const error = document.getElementById(field.dataset.error);
+		if (!error) return;
+
+		const invalid = field.classList.contains('invalid_field');
+		const descriptions = (field.getAttribute('aria-describedby') || '')
+			.split(/\s+/).filter(id => id && id !== error.id);
+		if (invalid) descriptions.push(error.id);
+		field.setAttribute('aria-invalid', String(invalid));
+		if (descriptions.length) field.setAttribute('aria-describedby', descriptions.join(' '));
+		else field.removeAttribute('aria-describedby');
+		error.hidden = !invalid;
+	});
+};
+
 const validateAircraftSearch = () => {
 
 	const thisForm = jQuery('#aircraft_search_form');
@@ -53,6 +69,10 @@ const validateAircraftSearch = () => {
 	]);
 
 	const button = thisForm.find('#aircraft_search_button');
+	thisForm.on('input.aircraftErrors change.aircraftErrors', '[data-error]', event => {
+		jQuery(event.currentTarget).removeClass('invalid_field');
+		syncAircraftSearchErrors(thisForm);
+	});
 
 	const getFieldsByName = name => {
 		return thisForm.find('[name]').filter((_, field) => field.name === name);
@@ -73,6 +93,7 @@ const validateAircraftSearch = () => {
 		const invalidFields = new Set();
 
 		thisForm.find('.invalid_field').removeClass('invalid_field');
+		syncAircraftSearchErrors(thisForm);
 
 		const aircraftFlightField = thisForm.find('#aircraft_flight');
 		const aircraftFlightVal = Number.parseInt(aircraftFlightField.val(), 10);
@@ -181,9 +202,8 @@ const validateAircraftSearch = () => {
 
 		if(invalidFields.size > 0) {
 
-			const invalid_field = [...invalidFields];
-
-			console.log({invalid_field});
+			syncAircraftSearchErrors(thisForm);
+			thisForm.find('.invalid_field:visible').first().trigger('focus');
 
 			return;
 		}
@@ -357,6 +377,7 @@ const algolia_execute = () => {
 		field
 			.val('')
 			.addClass('invalid_field');
+		syncAircraftSearchErrors(thisForm);
 	};
 
 	/*
@@ -401,6 +422,7 @@ const algolia_execute = () => {
 			.removeClass('invalid_field')
 			.addClass('aircraft_selected')
 			.val(iata);
+		syncAircraftSearchErrors(thisForm);
 
 		return true;
 	};

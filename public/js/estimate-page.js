@@ -1,10 +1,30 @@
 jQuery(() => {
 	validate_instant_quote();
+	jQuery('#aircraft_booking_request').on('input.aviationErrors change.aviationErrors', '[data-error]', event => {
+		jQuery(event.currentTarget).removeClass('invalid_field');
+		syncAviationEstimateErrors(jQuery('#aircraft_booking_request'));
+	});
 	jQuery('#aircraft_booking_request').on('submit.aviationEstimate', event => {
 		event.preventDefault();
 		validateAviationEstimateRequest();
 	});
 });
+
+const syncAviationEstimateErrors = form => {
+	form.find('[data-error]').each((_, field) => {
+		const error = document.getElementById(field.dataset.error);
+		if (!error) return;
+
+		const invalid = field.classList.contains('invalid_field');
+		const descriptions = (field.getAttribute('aria-describedby') || '')
+			.split(/\s+/).filter(id => id && id !== error.id);
+		if (invalid) descriptions.push(error.id);
+		field.setAttribute('aria-invalid', String(invalid));
+		if (descriptions.length) field.setAttribute('aria-describedby', descriptions.join(' '));
+		else field.removeAttribute('aria-describedby');
+		error.hidden = !invalid;
+	});
+};
 
 const validateAviationEstimateRequest = async () => {
 	const thisForm = jQuery('#aircraft_booking_request');
@@ -33,8 +53,9 @@ const validateAviationEstimateRequest = async () => {
 		}
 	});
 
+	syncAviationEstimateErrors(thisForm);
 	if (invalids.length > 0) {
-		thisForm.find('.invalid_field').first().trigger('focus');
+		thisForm.find('.invalid_field:visible').first().trigger('focus');
 		return false;
 	}
 
@@ -153,7 +174,9 @@ const getCheckoutEventArgs2 = formParams => {
 
 const validate_instant_quote = () =>
 {
+	let selectedAircraftButton = null;
 	jQuery('button[data-aircraft]').click(function(){
+		selectedAircraftButton = this;
 
 		const aircraft_fields = jQuery('#aircraft_booking_request').find('#aircraft_fields');
 		let inputs = jQuery(this).attr('data-aircraft');
@@ -195,5 +218,6 @@ const validate_instant_quote = () =>
 		}
 		jQuery('#aircraft_booking_container').addClass('hidden');
 		jQuery('.instant_quote_table').removeClass('hidden');
+		if (selectedAircraftButton?.isConnected) selectedAircraftButton.focus();
 	});	
 }

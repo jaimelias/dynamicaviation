@@ -135,9 +135,15 @@ const RenderMap = () => {
 				home_url.replace(/\/?$/, '/')
 			}fly/${slug}`;
 
-			marker.bindPopup(
-				`<div class="text-center"><a target="_top" class="large" href="${url}">${title}</a></div>`
-			);
+			const popup = document.createElement('div');
+			popup.className = 'text-center';
+			const popupLink = document.createElement('a');
+			popupLink.target = '_top';
+			popupLink.className = 'large';
+			popupLink.href = url;
+			popupLink.textContent = title;
+			popup.append(popupLink);
+			marker.bindPopup(popup);
 	
 			markers.addLayer(marker);
 		}
