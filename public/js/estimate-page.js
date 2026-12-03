@@ -68,6 +68,8 @@ const validateAviationEstimateRequest = async () => {
 	}
 
 	thisForm.data('submitting', true);
+	thisForm.attr('aria-busy', 'true');
+	jQuery('#aviation-submit-status').text(thisForm.attr('data-pending-message'));
 	handleSubmitButton(thisForm);
 
 	try {
@@ -127,6 +129,8 @@ const validateAviationEstimateRequest = async () => {
 	} catch (error) {
 		console.error('Aviation estimate submission failed:', error);
 		thisForm.data('submitting', false);
+		thisForm.attr('aria-busy', 'false');
+		jQuery('#aviation-submit-status').text('');
 		thisForm.find('button').prop('disabled', false);
 		dyAlert(
 			dyAviationEstimateArgs.submitError,

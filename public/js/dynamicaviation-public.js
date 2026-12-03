@@ -68,7 +68,6 @@ const validateAircraftSearch = () => {
 		'end_hour'
 	]);
 
-	const button = thisForm.find('#aircraft_search_button');
 	thisForm.on('input.aircraftErrors change.aircraftErrors', '[data-error]', event => {
 		jQuery(event.currentTarget).removeClass('invalid_field');
 		syncAircraftSearchErrors(thisForm);
@@ -253,14 +252,6 @@ const validateAircraftSearch = () => {
 
 		createFormSubmit(thisForm);
 	};
-
-	/*
-	 * Preserve support for type="button" while also catching native
-	 * form submission / Enter.
-	 */
-	button
-		.off('click.validateAircraftSearch')
-		.on('click.validateAircraftSearch', validateAndSubmit);
 
 	thisForm
 		.off('submit.validateAircraftSearch')
@@ -804,16 +795,8 @@ const algolia_execute = () => {
 	});
 
 	/*
-	 * The actual HTML uses:
-	 *
-	 * <button type="button" id="aircraft_search_button">
-	 *
-	 * Therefore form submit validation alone would not protect
-	 * the aircraft search.
-	 *
-	 * Use a capturing listener so invalid airport data is
-	 * rejected BEFORE another click handler attached directly
-	 * to the search button can execute.
+	 * Keep the airport-selection guard ahead of submit-button activation.
+	 * Valid searches continue through the single form submit handler.
 	 */
 	const formElement = thisForm.get(0);
 

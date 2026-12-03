@@ -66,7 +66,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'dy_email', 'type' => 'text')
+			array('name' => 'dy_email', 'label_for' => 'dy_email', 'type' => 'text')
 		);
 
 		add_settings_field( 
@@ -75,7 +75,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'dy_whatsapp', 'type' => 'text')
+			array('name' => 'dy_whatsapp', 'label_for' => 'dy_whatsapp', 'type' => 'text')
 		);
 
 		add_settings_field( 
@@ -84,7 +84,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'dy_phone', 'type' => 'text')
+			array('name' => 'dy_phone', 'label_for' => 'dy_phone', 'type' => 'text')
 		);
 
 		add_settings_field( 
@@ -93,7 +93,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'dy_address', 'type' => 'text')
+			array('name' => 'dy_address', 'label_for' => 'dy_address', 'type' => 'text')
 		);
 
 		add_settings_field( 
@@ -102,7 +102,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'dy_tax_id', 'type' => 'text')
+			array('name' => 'dy_tax_id', 'label_for' => 'dy_tax_id', 'type' => 'text')
 		);
 
 		$languages = get_languages();
@@ -118,7 +118,7 @@ class Dynamic_Aviation_Settings
 				array($this, 'textarea'), 
 				'aircraft_settings', 
 				'aircraft_settings_section',
-				array('name' => $estimate_note_name, 'rows' => 4, 'cols' => 50)
+				array('name' => $estimate_note_name, 'label_for' => $estimate_note_name, 'rows' => 4, 'cols' => 50)
 			);
 		}
 
@@ -128,11 +128,12 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'mapbox_token', 'type' => 'text')
+			array('name' => 'mapbox_token', 'label_for' => 'mapbox_token', 'type' => 'text')
 		);
 
 		$mapbox_map_id_args = array(
 			'name' => 'mapbox_map_id',
+			'label_for' => 'mapbox_map_id',
 			'options' => array(
 				array(
 					'text' => __('Streets', 'dynamicaviation'),
@@ -168,7 +169,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'mapbox_map_zoom', 'type' => 'number')
+			array('name' => 'mapbox_map_zoom', 'label_for' => 'mapbox_map_zoom', 'type' => 'number')
 		);
 
 		add_settings_field( 
@@ -177,7 +178,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'mapbox_base_lat', 'type' => 'text')
+			array('name' => 'mapbox_base_lat', 'label_for' => 'mapbox_base_lat', 'type' => 'text')
 		);
 
 		add_settings_field( 
@@ -186,7 +187,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'mapbox_base_lon', 'type' => 'text')
+			array('name' => 'mapbox_base_lon', 'label_for' => 'mapbox_base_lon', 'type' => 'text')
 		);	
 
 		add_settings_field( 
@@ -195,7 +196,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'algolia_token', 'type' => 'text')
+			array('name' => 'algolia_token', 'label_for' => 'algolia_token', 'type' => 'text')
 		);
 
 		add_settings_field( 
@@ -204,7 +205,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'algolia_index', 'type' => 'text')
+			array('name' => 'algolia_index', 'label_for' => 'algolia_index', 'type' => 'text')
 		);		
 		add_settings_field( 
 			'algolia_id', 
@@ -212,7 +213,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'algolia_id', 'type' => 'text')
+			array('name' => 'algolia_id', 'label_for' => 'algolia_id', 'type' => 'text')
 		);	
 
 		add_settings_field( 
@@ -221,7 +222,7 @@ class Dynamic_Aviation_Settings
 			array($this, 'input_text'), 
 			'aircraft_settings', 
 			'aircraft_settings_section',
-			array('name' => 'aircraft_webhook', 'type' => 'text')
+			array('name' => 'aircraft_webhook', 'label_for' => 'aircraft_webhook', 'type' => 'text')
 		);
 
 
@@ -236,7 +237,7 @@ class Dynamic_Aviation_Settings
 			$url = (array_key_exists('url', $arr)) ? '<a href="'.esc_url($arr['url']).'">?</a>' : null;
 			$type = (array_key_exists('type', $arr)) ? $arr['type'] : 'text';
 		?>
-		<input type="<?php echo $type; ?>" name="<?php esc_attr_e($name); ?>" id="<?php echo $name; ?>" value="<?php esc_attr_e(get_option($name)); ?>" /> <span><?php echo $url; ?></span>
+		<input type="<?php echo $type; ?>" name="<?php esc_attr_e($name); ?>" id="<?php echo esc_attr($name); ?>" value="<?php esc_attr_e(get_option($name)); ?>" /> <span><?php echo $url; ?></span>
 
 		<?php 
 	}
@@ -248,7 +249,7 @@ class Dynamic_Aviation_Settings
 		$cols = $arr['cols'];
 
 		?>
-			<textarea cols="<?php esc_attr_e($cols); ?>" rows="<?php esc_attr_e($rows); ?>" name="<?php esc_attr_e($name); ?>"><?php echo esc_textarea(get_option($name)); ?></textarea>
+			<textarea id="<?php echo esc_attr($name); ?>" cols="<?php esc_attr_e($cols); ?>" rows="<?php esc_attr_e($rows); ?>" name="<?php esc_attr_e($name); ?>"><?php echo esc_textarea(get_option($name)); ?></textarea>
 		<?php
 	}
 
@@ -268,7 +269,7 @@ class Dynamic_Aviation_Settings
 		}
 
 		?>
-			<select name="<?php echo esc_attr($name); ?>">
+			<select id="<?php echo esc_attr($name); ?>" name="<?php echo esc_attr($name); ?>">
 				<?php echo $render_options; ?>
 			</select>
 		<?php 

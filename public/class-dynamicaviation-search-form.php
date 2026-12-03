@@ -120,7 +120,7 @@ class Dynamic_Aviation_Search_Form {
             </div>
 
             <div class="text-center bottom-20">
-                <button type="button" id="aircraft_search_button" class="pure-button strong pure-button-primary"><span class="dashicons dashicons-airplane"></span> <?php echo esc_html(__('Find Aircrafts', 'dynamicaviation')); ?></button>
+                <button type="submit" id="aircraft_search_button" class="pure-button strong pure-button-primary"><span class="dashicons dashicons-airplane"></span> <?php echo esc_html(__('Find Aircrafts', 'dynamicaviation')); ?></button>
             </div>
             <div class="text-center"><small class="text-muted">Powered by</small> <img style="vertical-align: middle;" width="57" height="18" alt="algolia" src="<?php echo esc_url(plugin_dir_url(__DIR__) . 'public/img/algolia.svg'); ?>"/></div>
                 

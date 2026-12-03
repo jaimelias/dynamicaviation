@@ -26,6 +26,18 @@ const algolia_execute = () => {
 
 	jQuery('.aircraft_list').each(function() {
 
+		const field = this;
+		const getLanguage = () => document.querySelector('[name="post_lang_choice"]')?.value
+			|| field.dataset.language || dyCoreArgs.lang;
+		const error = document.getElementById(`${field.id}-error`);
+		const setIataError = invalid => {
+			if (!error) return;
+			field.setAttribute('aria-invalid', String(invalid));
+			field.setAttribute('aria-describedby', `${field.id}-help${invalid ? ` ${error.id}` : ''}`);
+			error.hidden = !invalid;
+		};
+		jQuery(this).on('input.aviationIataError', () => setIataError(false));
+
 		let thisId = jQuery(this).attr('id');
 		thisId = '#' + thisId;
 
@@ -44,7 +56,7 @@ const algolia_execute = () => {
 			templates: {
 				suggestion: suggestion => {
 
-					const {lang} = dyCoreArgs;
+					const lang = getLanguage();
 					let {_highlightResult, country_names, country_code, iata} = suggestion;
 					const country = (country_names.hasOwnProperty(lang)) ? country_names[lang] : null;
 					const localize = ['airport', 'city'];
@@ -89,27 +101,32 @@ const algolia_execute = () => {
 		}]).on('autocomplete:selected', function(event, suggestion, dataset) {
 
 			const {_geoloc, airport, city, country_code} = suggestion;
+			const lang = getLanguage();
+			const airportName = suggestion.airport_names?.[lang] || airport;
+			const cityName = suggestion.city_names?.[lang] || city;
+			setIataError(false);
 
 			jQuery('.aircraft_lat').val(_geoloc.lat);
 			jQuery('.aircraft_lon').val(_geoloc.lng);
-			jQuery('.aircraft_base_name').val(airport);
-			jQuery('.aircraft_base_city').val(city+', '+country_code);
+			jQuery('.aircraft_base_name').val(airportName);
+			jQuery('.aircraft_base_city').val(cityName+', '+country_code);
 		});
 		
 		jQuery(this).focus(function(){
-			jQuery(this).val('');
-			jQuery('.aircraft_lon').val('');
-			jQuery('.aircraft_lat').val('');
-			jQuery('.aircraft_base_name').val('');
-			jQuery('.aircraft_base_city').val('');
+			setIataError(false);
+			this.select();
 		});
 		
 		jQuery(this).blur(function(){
-			if(jQuery(this).val().length < 3)
+			const invalid = jQuery(this).val().length < 3;
+			setIataError(invalid);
+			if(invalid)
 			{
-				jQuery(this).val('').attr({'placeholder': 'error'});
+				jQuery(this).val('');
 				jQuery('.aircraft_lon').val('');
-				jQuery('.aircraft_lat').val('');					
+				jQuery('.aircraft_lat').val('');
+				jQuery('.aircraft_base_name').val('');
+				jQuery('.aircraft_base_city').val('');
 			}
 		});
 		

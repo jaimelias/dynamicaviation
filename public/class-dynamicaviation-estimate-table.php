@@ -389,25 +389,27 @@ class Dynamic_Aviation_Estimate_Table {
 
             <div id="aircraft_booking_container" class="<?php echo ($hide_contact_form) ? 'hidden' : ''; ?> animate-fade">
 
-                <form method="post" data-method="post" id="aircraft_booking_request" novalidate data-action="<?php echo esc_attr(base64_encode(normalize_url($this->home_lang.'/tx-submit')));?>">
+                <form method="post" data-method="post" id="aircraft_booking_request" novalidate aria-busy="false" data-pending-message="<?php echo esc_attr__('Sending your request…', 'dynamicaviation'); ?>" data-action="<?php echo esc_attr(base64_encode(normalize_url($this->home_lang.'/tx-submit')));?>">
 
                     <div class="modal-header clearfix">
                         <h3 class="pull-left inline-block text-center uppercase linkcolor"><?php echo esc_html(__('Request a Quote', 'dynamicaviation')); ?></h3>
                         <button type="button" class="close pure-button pull-right" aria-label="<?php echo esc_attr__('Close quote request', 'dynamicaviation'); ?>"><span class="dashicons dashicons-no" aria-hidden="true"></span></button>
                     </div>				
 
+                    <p class="small"><?php echo esc_html__('All contact fields are required.', 'dynamicaviation'); ?></p>
+
                     <div class="pure-g gutters">
                         <div class="pure-u-1 pure-u-md-1-2">
                             <div class="bottom-20">
                                 <label for="aviation-first_name"><?php echo esc_html(__('Name', 'dynamicaviation')); ?></label>
-                                <input type="text" name="first_name" id="aviation-first_name" autocomplete="section-aviation given-name" data-error="aviation-first_name-error" aria-invalid="false" />
+                                <input type="text" name="first_name" id="aviation-first_name" required autocomplete="section-aviation given-name" data-error="aviation-first_name-error" aria-invalid="false" />
                                 <p id="aviation-first_name-error" class="small" hidden><?php echo esc_html__('Enter your name.', 'dynamicaviation'); ?></p>								
                             </div>
                         </div>
                         <div class="pure-u-1 pure-u-md-1-2">
                             <div class="bottom-20">
                                 <label for="aviation-lastname"><?php echo esc_html(__('Last Name', 'dynamicaviation')); ?></label>
-                                <input type="text" name="lastname" id="aviation-lastname" autocomplete="section-aviation family-name" data-error="aviation-lastname-error" aria-invalid="false" />
+                                <input type="text" name="lastname" id="aviation-lastname" required autocomplete="section-aviation family-name" data-error="aviation-lastname-error" aria-invalid="false" />
                                 <p id="aviation-lastname-error" class="small" hidden><?php echo esc_html__('Enter your last name.', 'dynamicaviation'); ?></p>			
                             </div>
                         </div>
@@ -416,14 +418,14 @@ class Dynamic_Aviation_Estimate_Table {
                         <div class="pure-u-1 pure-u-md-1-2">
                             <div class="bottom-20">
                                 <label for="aviation-email"><?php echo esc_html(__('Email', 'dynamicaviation')); ?></label>
-                                <input type="email" name="email" id="aviation-email" autocomplete="section-aviation email" data-error="aviation-email-error" aria-invalid="false" />
+                                <input type="email" name="email" id="aviation-email" required autocomplete="section-aviation email" data-error="aviation-email-error" aria-invalid="false" />
                                 <p id="aviation-email-error" class="small" hidden><?php echo esc_html__('Enter a valid email address.', 'dynamicaviation'); ?></p>								
                             </div>
                         </div>
                         <div class="pure-u-1 pure-u-md-1-2">
                             <div class="bottom-20">
                                 <label for="aviation-repeat_email"><?php echo esc_html(__('Repeat Email', 'dynamicaviation')); ?></label>
-                                <input type="email" name="repeat_email" id="aviation-repeat_email" autocomplete="off" data-error="aviation-repeat_email-error" aria-invalid="false" />
+                                <input type="email" name="repeat_email" id="aviation-repeat_email" required autocomplete="off" data-error="aviation-repeat_email-error" aria-invalid="false" />
                                 <p id="aviation-repeat_email-error" class="small" hidden><?php echo esc_html__('Enter the same email address again.', 'dynamicaviation'); ?></p>								
                             </div>                           
                         </div>
@@ -435,11 +437,11 @@ class Dynamic_Aviation_Estimate_Table {
                                 <label for="aviation-phone"><?php echo esc_html(__('Phone', 'dynamicaviation')); ?></label>
                                 <div class="pure-g">
                                     <div class="pure-u-1-2">
-                                            <select name="country_calling_code" class="countryCallingCode" id="aviation-country-calling-code" aria-label="<?php echo esc_attr__('Country calling code', 'dynamicaviation'); ?>" autocomplete="section-aviation tel-country-code" data-error="aviation-country-calling-code-error" aria-invalid="false"><option>--</option></select>
+                                            <select name="country_calling_code" class="countryCallingCode" id="aviation-country-calling-code" required aria-label="<?php echo esc_attr__('Country calling code', 'dynamicaviation'); ?>" autocomplete="section-aviation tel-country-code" data-error="aviation-country-calling-code-error" aria-invalid="false"><option>--</option></select>
                                             <p id="aviation-country-calling-code-error" class="small" hidden><?php echo esc_html__('Choose your country calling code.', 'dynamicaviation'); ?></p>
                                     </div>
                                     <div class="pure-u-1-2">
-                                         <input type="number" name="phone" id="aviation-phone" autocomplete="section-aviation tel-national" data-error="aviation-phone-error" aria-invalid="false" />
+                                         <input type="number" name="phone" id="aviation-phone" required autocomplete="section-aviation tel-national" data-error="aviation-phone-error" aria-invalid="false" />
                                          <p id="aviation-phone-error" class="small" hidden><?php echo esc_html__('Enter your phone number.', 'dynamicaviation'); ?></p>
                                     </div>
                                 </div>
@@ -471,6 +473,7 @@ class Dynamic_Aviation_Estimate_Table {
                     <?php endif; ?>
 
                 </form>
+                <span id="aviation-submit-status" class="block small" role="status"></span>
             </div>
 
         <?php
