@@ -99,6 +99,11 @@ class Dynamic_Aviation_Submit
 
     public function form_submit($query)
     {
+        if (!isset($query->query_vars[$this->pathname]) || !$query->is_main_query())
+        {
+            return false;
+        }
+
         $cache_key = 'form_submit';
 
         if (array_key_exists($cache_key, self::$cache))
@@ -106,10 +111,7 @@ class Dynamic_Aviation_Submit
             return self::$cache[$cache_key];
         }
 
-        if (!isset($query->query_vars[$this->pathname]))
-        {
-            return self::$cache[$cache_key] = false;
-        }
+        nocache_headers();
 
         if (!$this->validate_form_submit())
         {

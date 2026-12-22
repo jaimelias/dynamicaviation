@@ -126,11 +126,14 @@ class Dynamic_Aviation_Public {
 	
 	public function enqueue_styles() {
 
-		global $dy_aviation_load_algolia;
-		global $dy_aviation_load_mapbox;
+		global $post, $dy_aviation_load_algolia, $dy_aviation_load_mapbox;
 
-		if(isset($dy_aviation_load_algolia))
-		{
+		if (
+			isset($dy_aviation_load_algolia)
+			|| is_singular('aircrafts')
+			|| get_query_var('instant_quote')
+			|| ($post instanceof WP_Post && has_shortcode($post->post_content, 'aviation_table'))
+		) {
 			wp_enqueue_style($this->id, $this->plugin_dir_url . 'css/dynamicaviation-public.css', array(), $this->version, 'all');
 		}
 

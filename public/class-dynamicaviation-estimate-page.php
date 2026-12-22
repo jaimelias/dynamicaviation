@@ -33,6 +33,8 @@ class Dynamic_Aviation_Estimate_Page
 		add_action('init', [$this, 'add_rewrite_rule'], 100);
 		add_action('init', [$this, 'add_rewrite_tag'], 100);
 
+		add_action('template_redirect', [$this, 'disable_quote_cache'], 0);
+
 		// Enqueue scripts.
 		add_action('wp_enqueue_scripts', [$this, 'enqueue_scripts']);
 		add_action('parse_query', [$this, 'load_recaptcha_scripts']);
@@ -93,6 +95,13 @@ class Dynamic_Aviation_Estimate_Page
 	{
 		$query_vars[] = $this->pathname;
 		return $query_vars;
+	}
+
+	public function disable_quote_cache(): void
+	{
+		if (get_query_var($this->pathname)) {
+			nocache_headers();
+		}
 	}
 
     public function main_wp_query($query)

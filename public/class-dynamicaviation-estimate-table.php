@@ -12,7 +12,6 @@ class Dynamic_Aviation_Estimate_Table {
     public function init()
     {
         $this->current_language = current_language();
-        $this->is_mobile = wp_is_mobile();
         $this->home_lang = home_lang();
         add_filter('dy_aviation_aircrafts_table', array($this, 'template'));
     }
@@ -131,9 +130,7 @@ class Dynamic_Aviation_Estimate_Table {
         $content = null;
 
         if ($rows) {
-            $colspanAttr  = $this->is_mobile ? '' : ' colspan="2"';
-            $durationTh   = $this->is_mobile ? '' :  esc_html(__('Duration', 'dynamicaviation'));
-            $tripLabel    = ($this->get->aircraft_flight === 0)
+            $tripLabel = ($this->get->aircraft_flight === 0)
                 ? sprintf(__('One-way (%s)', 'dynamicaviation'), currency_name())
                 : sprintf(__('Round Trip (%s)', 'dynamicaviation'), currency_name());
 
@@ -142,16 +139,16 @@ class Dynamic_Aviation_Estimate_Table {
                 '<table class="bottom-40 pure-table pure-table-bordered pure-table-striped text-center instant_quote_table small width-100">' .
                     '<thead>' .
                         '<tr>' .
-                            '<th%s>%s</th>' .
-                            '<th>%s</th>' .
-                            '<th colspan="2">%s</th>' .
+                            '<th class="aviation-desktop-only" scope="col" colspan="2">%1$s</th>' .
+                            '<th class="aviation-mobile-only" scope="col">%1$s</th>' .
+                            '<th class="aviation-desktop-only" scope="col">%2$s</th>' .
+                            '<th scope="col" colspan="2">%3$s</th>' .
                         '</tr>' .
                     '</thead>' .
-                    '<tbody>%s</tbody>' .
+                    '<tbody>%4$s</tbody>' .
                 '</table>',
-                $colspanAttr,
                 esc_html(__('Flights', 'dynamicaviation')),
-                $durationTh,
+                esc_html(__('Duration', 'dynamicaviation')),
                 esc_html($tripLabel),
                 $rows
             );
@@ -259,7 +256,6 @@ class Dynamic_Aviation_Estimate_Table {
             ['class' => 'img-responsive', 'alt' => esc_attr($post->post_title)]
         );
 
-        $align_left_attr= $this->is_mobile ? '' : ' class="text-left"';
         $origin   = $this->get->aircraft_origin;
         $destination = $this->get->aircraft_destination;
         $itinerary   = $this->get_routes($post->ID, $origin, $destination, $table_price);
@@ -298,10 +294,8 @@ class Dynamic_Aviation_Estimate_Table {
         ];
 
         // Aircraft column
-        $aircraft_col = '';
-        if ($this->is_mobile) {
-            $aircraft_col .= sprintf('<a href="%s">%s</a><br/>', $aircraft_url, $thumbnail);
-        }
+        $thumbnail_link = sprintf('<a href="%s">%s</a>', $aircraft_url, $thumbnail);
+        $aircraft_col = sprintf('<span class="aviation-mobile-only">%s<br/></span>', $thumbnail_link);
 
         $aircraft_type = $this->utilities->aircraft_type(aviation_field('aircraft_type', $post->ID));
         $aircraft_col .= sprintf(
@@ -340,32 +334,23 @@ class Dynamic_Aviation_Estimate_Table {
             );
         }
 
-
-        if ($this->is_mobile) {
-
-            $price_col .= (
-                '<hr style="margin-top:10px;margin-bottom:10px;"/>' . 
+        $price_col .= sprintf(
+            '<div class="aviation-mobile-only">' .
+                '<hr/>' .
                 '<small class="text-muted"><span class="dashicons dashicons-clock text-muted"></span></small><br/>' .
-                "<strong>{$duration_in_hours}</strong>"
-            );
-        }
+                '<strong>%s</strong>' .
+            '</div>',
+            esc_html($duration_in_hours)
+        );
 
         // Row assembly
         $cells = [];
-
-        if (!$this->is_mobile) {
-            $cells[] = sprintf('<td><a href="%s">%s</a></td>', $aircraft_url, $thumbnail);
-        }
-
-        $cells[] = sprintf('<td%1$s>%2$s</td>', $align_left_attr, $aircraft_col);
-
-        if (!$this->is_mobile) {
-            $cells[] = sprintf(
-                '<td><span class="dashicons dashicons-clock"></span> %s</td>',
-                esc_html($duration_in_hours)
-            );
-        }
-
+        $cells[] = sprintf('<td class="aviation-desktop-only">%s</td>', $thumbnail_link);
+        $cells[] = sprintf('<td class="aviation-aircraft">%s</td>', $aircraft_col);
+        $cells[] = sprintf(
+            '<td class="aviation-desktop-only"><span class="dashicons dashicons-clock"></span> %s</td>',
+            esc_html($duration_in_hours)
+        );
         $cells[] = sprintf('<td>%s</td>', $price_col);
 
         // Use wp_json_encode for safe JSON, then escape for attribute context.

@@ -15,7 +15,6 @@ class Dynamic_Aviation_Price_Table {
     public function init()
     {
         $this->home_lang = home_lang();
-		$this->is_mobile = wp_is_mobile();
     }
 
 	public function table($input_iata = '')
@@ -231,12 +230,10 @@ class Dynamic_Aviation_Price_Table {
 						);
 					}
 
-					if (!$this->is_mobile) {
-						$html_row .= sprintf(
-							'<td><span class="dashicons dashicons-clock"></span> %s</td>',
-							esc_html($duration_in_hours)
-						);
-					}
+					$html_row .= sprintf(
+						'<td class="aviation-desktop-only"><span class="dashicons dashicons-clock"></span> %s</td>',
+						esc_html($duration_in_hours)
+					);
 
 					$html_row .= '<td>';
 
@@ -323,9 +320,7 @@ class Dynamic_Aviation_Price_Table {
 				if (!$is_aircraft_page) {
 					$table .= sprintf('<th>%s</th>', esc_html(__('Capacity', 'dynamicaviation')));
 				}
-				if (!$this->is_mobile) {
-					$table .= sprintf('<th>%s</th>', esc_html(__('Duration', 'dynamicaviation')));
-				}
+				$table .= sprintf('<th class="aviation-desktop-only" scope="col">%s</th>', esc_html(__('Duration', 'dynamicaviation')));
 				$table .= sprintf('<th>%s (%s)</th>', esc_html(__('One-way', 'dynamicaviation')), currency_name());
 				$table .= '</tr></thead><tbody>';
 				$table .= $v['rows'];

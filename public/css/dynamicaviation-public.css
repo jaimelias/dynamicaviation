@@ -7,6 +7,34 @@
  {
 	margin: 0 0 40px 0;
  }
+
+.instant_quote_table .aviation-mobile-only {
+	display: none;
+}
+
+.instant_quote_table .aviation-aircraft {
+	text-align: left;
+}
+
+@media (max-width: 782px), (pointer: coarse) {
+	.dy_table .aviation-desktop-only,
+	.instant_quote_table .aviation-desktop-only {
+		display: none;
+	}
+
+	.instant_quote_table .aviation-mobile-only {
+		display: revert;
+	}
+
+	.instant_quote_table .aviation-aircraft {
+		text-align: center;
+	}
+
+	.instant_quote_table .aviation-mobile-only hr {
+		margin: 10px 0;
+	}
+}
+
 #booking_form
 {
 	padding: 20px;
