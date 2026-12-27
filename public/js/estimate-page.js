@@ -1,17 +1,20 @@
 jQuery(() => {
 	validate_instant_quote();
-	jQuery('#aircraft_booking_request').on('input.aviationErrors change.aviationErrors', '[data-error]', event => {
-		jQuery(event.currentTarget).removeClass('invalid_field');
-		syncAviationEstimateErrors(jQuery('#aircraft_booking_request'));
+	const form = jQuery('#aircraft_booking_request');
+	form.on('input.aviationErrors change.aviationErrors', '[name][data-error]', event => {
+		const field = event.currentTarget;
+		if (field.name === 'country_calling_code' && !isValidValue({name: field.name, value: field.value, thisForm: form})) return;
+		jQuery(field).removeClass('invalid_field');
+		syncAviationEstimateErrors(form);
 	});
-	jQuery('#aircraft_booking_request').on('submit.aviationEstimate', event => {
+	form.on('submit.aviationEstimate', event => {
 		event.preventDefault();
 		validateAviationEstimateRequest();
 	});
 });
 
 const syncAviationEstimateErrors = form => {
-	form.find('[data-error]').each((_, field) => {
+	form.find('[name][data-error]').each((_, field) => {
 		const error = document.getElementById(field.dataset.error);
 		if (!error) return;
 
@@ -39,6 +42,12 @@ const validateAviationEstimateRequest = async () => {
 	const generatedFields = ['cf-turnstile-response', 'tx_id', 'lang'];
 	const formFields = formToArray(thisForm).filter(({name}) => name && !generatedFields.includes(name));
 
+	// A quote still requires a calling code if the field was omitted from serialization.
+	if (!formFields.some(({name}) => name === 'country_calling_code')) {
+		thisForm.find('[name="country_calling_code"]').addClass('invalid_field');
+		invalids.push('country_calling_code');
+	}
+
 	formFields.forEach(({name, value}) => {
 		const field = thisForm.find('[name]').filter((_, input) => input.name === name);
 		field.removeClass('invalid_field');
@@ -55,6 +64,7 @@ const validateAviationEstimateRequest = async () => {
 
 	syncAviationEstimateErrors(thisForm);
 	if (invalids.length > 0) {
+		if (invalids.includes('country_calling_code')) countryDropdown();
 		thisForm.find('.invalid_field:visible').first().trigger('focus');
 		return false;
 	}
@@ -99,17 +109,11 @@ const validateAviationEstimateRequest = async () => {
 			{name: 'cf-turnstile-response', value: token}
 		);
 
-		if (typeof Storage !== 'undefined') {
-			formFields.forEach(({name, value}) => {
-				if (storeFieldNames.includes(name)) {
-					sessionStorage.setItem(name, value);
-				}
-			});
-		}
-
-
-		
-		handleSubmitButton(thisForm);
+		formFields.forEach(({name, value}) => {
+			// The picker caches the prefix and ISO together, even if the choice changes while signing.
+			if (name === 'country_calling_code') return;
+			if (storeFieldNames.includes(name)) dyFormSession.set(name, value);
+		});
 
 		if (typeof fbq !== 'undefined') {
 			fbq('track', 'Lead');

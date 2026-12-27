@@ -33,6 +33,11 @@ class Dynamic_Aviation_Core {
 
 		$plugin_dir_path = plugin_dir_path( dirname( __FILE__ ) );
 
+		// The aircraft fields need dy-core before the theme loads.
+		if (!defined('DY_CORE_VERSION')) {
+			require_once $plugin_dir_path . 'submodules/dy-core/loader.php';
+		}
+
 		//includes
 		require_once $plugin_dir_path . 'includes/class-dynamicaviation-fields.php';
 		require_once $plugin_dir_path . 'includes/class-dynamicaviation-utilities.php';

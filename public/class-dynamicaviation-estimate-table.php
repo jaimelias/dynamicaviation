@@ -369,7 +369,8 @@ class Dynamic_Aviation_Estimate_Table {
 
     public function request_form($hide_contact_form)
     {
-        ob_start(); 
+        $calling_code_picker = wp_unique_id('aviation-calling-code-');
+        ob_start();
         ?>
 
             <div id="aircraft_booking_container" class="<?php echo ($hide_contact_form) ? 'hidden' : ''; ?> animate-fade">
@@ -420,14 +421,54 @@ class Dynamic_Aviation_Estimate_Table {
                         <div class="pure-u-1 pure-u-md-1-2">
                             <div class="bottom-20">
                                 <label for="aviation-phone"><?php echo esc_html(__('Phone', 'dynamicaviation')); ?></label>
-                                <div class="pure-g">
-                                    <div class="pure-u-1-2">
-                                            <select name="country_calling_code" class="countryCallingCode" id="aviation-country-calling-code" required aria-label="<?php echo esc_attr__('Country calling code', 'dynamicaviation'); ?>" autocomplete="section-aviation tel-country-code" data-error="aviation-country-calling-code-error" aria-invalid="false"><option>--</option></select>
-                                            <p id="aviation-country-calling-code-error" class="small" hidden><?php echo esc_html__('Choose your country calling code.', 'dynamicaviation'); ?></p>
+                                <div class="dy-phone">
+                                    <div class="dy-calling-code">
+                                        <input
+                                            type="text"
+                                            name="country_calling_code"
+                                            id="aviation-country-calling-code"
+                                            class="countryCallingCode required"
+                                            role="combobox"
+                                            aria-haspopup="dialog"
+                                            aria-expanded="false"
+                                            aria-controls="<?php echo esc_attr($calling_code_picker); ?>"
+                                            aria-describedby="<?php echo esc_attr($calling_code_picker . '-choice'); ?>"
+                                            aria-label="<?php echo esc_attr__('Country calling code', 'dynamicaviation'); ?>"
+                                            autocomplete="section-aviation tel-country-code"
+                                            data-error="aviation-country-calling-code-error"
+                                            aria-invalid="false"
+                                            inputmode="none"
+                                            placeholder="--"
+                                            required
+                                        >
+                                        <span class="dy-calling-label" aria-hidden="true"></span>
+                                        <span class="dy-calling-choice" id="<?php echo esc_attr($calling_code_picker . '-choice'); ?>"></span>
+                                        <div class="dy-calling-picker" id="<?php echo esc_attr($calling_code_picker); ?>" role="dialog"
+                                            aria-label="<?php echo esc_attr__('Choose a country calling code', 'dynamicaviation'); ?>" hidden>
+                                            <div class="dy-calling-search">
+                                                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>
+                                                </svg>
+                                                <input type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                                                    aria-controls="<?php echo esc_attr($calling_code_picker . '-list'); ?>"
+                                                    aria-label="<?php echo esc_attr__('Search by country, ISO code or calling number', 'dynamicaviation'); ?>"
+                                                    placeholder="<?php echo esc_attr__('Country, code or number', 'dynamicaviation'); ?>"
+                                                    autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+                                                <button type="button" aria-label="<?php echo esc_attr__('Clear search', 'dynamicaviation'); ?>" hidden>&times;</button>
+                                            </div>
+                                            <ul class="list-style-none" id="<?php echo esc_attr($calling_code_picker . '-list'); ?>" role="listbox"
+                                                aria-label="<?php echo esc_attr__('Countries and calling codes', 'dynamicaviation'); ?>"></ul>
+                                            <div role="status"
+                                                data-loading="<?php echo esc_attr__('Loading countries…', 'dynamicaviation'); ?>"
+                                                data-empty="<?php echo esc_attr__('No matching countries.', 'dynamicaviation'); ?>"
+                                                data-error="<?php echo esc_attr__('Could not load country codes.', 'dynamicaviation'); ?>"></div>
+                                            <button class="dy-calling-retry" type="button" hidden><?php echo esc_html__('Try again', 'dynamicaviation'); ?></button>
+                                        </div>
+                                        <p id="aviation-country-calling-code-error" class="small" hidden><?php echo esc_html__('Choose your country calling code.', 'dynamicaviation'); ?></p>
                                     </div>
-                                    <div class="pure-u-1-2">
-                                         <input type="number" name="phone" id="aviation-phone" required autocomplete="section-aviation tel-national" data-error="aviation-phone-error" aria-invalid="false" />
-                                         <p id="aviation-phone-error" class="small" hidden><?php echo esc_html__('Enter your phone number.', 'dynamicaviation'); ?></p>
+                                    <div>
+                                        <input type="number" name="phone" id="aviation-phone" required autocomplete="section-aviation tel-national" data-error="aviation-phone-error" aria-invalid="false" />
+                                        <p id="aviation-phone-error" class="small" hidden><?php echo esc_html__('Enter your phone number.', 'dynamicaviation'); ?></p>
                                     </div>
                                 </div>
                             </div>
