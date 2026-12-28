@@ -453,10 +453,11 @@ class Dynamic_Aviation_Fly_Page {
 						'sku' => md5($iata)
 					);
 
-
+					$year = wp_date('Y');
 					$offers = array(
 						'priceCurrency' => 'USD',
-						'priceValidUntil' => esc_html(date('Y-m-d', strtotime('+1 year'))),
+						'validFrom' => $year . '-01-01',
+						'priceValidUntil' => $year . '-12-31',
 						'availability' => 'https://schema.org/InStock',
 						'url' => esc_url($raw_url),
 						'offerCount' => count($prices)
