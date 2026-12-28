@@ -3,6 +3,7 @@
 #[AllowDynamicProperties]
 class Dynamic_Aviation_Public {
 
+	private const MAPBOX_GL_URL = 'https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl';
 
 	private $id;
 	private $version;
@@ -13,7 +14,6 @@ class Dynamic_Aviation_Public {
 		$this->version = $version;
 		$this->utilities =  $utilities;
 		$this->plugin_dir_url = plugin_dir_url( __FILE__ );
-		$this->plugin_dir_path = plugin_dir_path( dirname( __FILE__ ) );
 		add_filter('dy_sitemap', [$this, 'sitemap'], 10);
 		add_action('wp_enqueue_scripts', [$this, 'enqueue_styles']);
 		add_action('wp_enqueue_scripts', [$this, 'enqueue_scripts']);
@@ -25,23 +25,19 @@ class Dynamic_Aviation_Public {
 		echo '<script>'.$this->utilities->plugin_public_args().'</script>';
 	}
 
-	public function mapbox_vars()
+	public function mapbox_vars(): string
 	{
-		global $dy_aviation_load_mapbox;
+		$token = (string) dy_get_option('mapbox_token');
+		$mapbox_vars = [
+			'mapbox_token' => str_starts_with($token, 'sk.') ? '' : $token,
+			'mapbox_map_id' => dy_get_option('mapbox_map_id'),
+			'mapbox_map_zoom' => (int) dy_get_option('mapbox_map_zoom'),
+			'mapbox_base_lat' => (float) dy_get_option('mapbox_base_lat'),
+			'mapbox_base_lon' => (float) dy_get_option('mapbox_base_lon'),
+			'home_url' => home_lang(),
+		];
 
-		if($dy_aviation_load_mapbox)
-		{
-			$mapbox_vars = [
-				'mapbox_token' => esc_html(get_option('mapbox_token')),
-				'mapbox_map_id' => esc_html(get_option('mapbox_map_id')),
-				'mapbox_map_zoom' => (int) get_option('mapbox_map_zoom'),
-				'mapbox_base_lat' => (float) get_option('mapbox_base_lat'),
-				'mapbox_base_lon' => (float) get_option('mapbox_base_lon'), 
-				'home_url' => home_lang(),
-			];
-
-			return 'function mapbox_vars(){return '.json_encode($mapbox_vars).';}';
-		}
+		return 'function mapbox_vars(){return ' . wp_json_encode($mapbox_vars, JSON_HEX_TAG) . ';}';
 	}
 
 	public function sitemap($sitemap)
@@ -137,11 +133,9 @@ class Dynamic_Aviation_Public {
 			wp_enqueue_style($this->id, $this->plugin_dir_url . 'css/dynamicaviation-public.css', array(), $this->version, 'all');
 		}
 
-		if(isset($dy_aviation_load_mapbox))
+		if(!empty($dy_aviation_load_mapbox))
 		{
-			wp_enqueue_style('mapbox', 'https://api.mapbox.com/mapbox.js/v3.3.1/mapbox.css', array(), '3.1.1', 'all' );
-			wp_add_inline_style('mapbox', get_inline_file($this->plugin_dir_path . 'public/css/MarkerCluster.css'));
-			wp_add_inline_style('mapbox', get_inline_file($this->plugin_dir_path . 'public/css/MarkerCluster.Default.css'));
+			wp_register_style('dynamicaviation-mapbox-gl', self::MAPBOX_GL_URL . '.css', [], null);
 		}
 	}
 
@@ -159,19 +153,23 @@ class Dynamic_Aviation_Public {
 			wp_enqueue_script('algolia', $this->plugin_dir_url.'js/algoliasearch.min.js', array( 'jquery' ), '3.32.0', true );
 			wp_add_inline_script('algolia', $this->utilities->algoliasearch_after(), 'after');
 			wp_enqueue_script('algolia_autocomplete', $this->plugin_dir_url.'js/autocomplete.jquery.min.js', array( 'jquery' ), '0.36.0', true );
-
-			if(isset($dy_aviation_load_mapbox))
-			{
-				array_push($dep, 'mapbox', 'markercluster');
-
-				wp_enqueue_script( 'mapbox', 'https://api.mapbox.com/mapbox.js/v3.3.1/mapbox.js', array( 'jquery', 'algolia'), '3.3.1', true );			
-				wp_enqueue_script( 'markercluster', 'https://api.mapbox.com/mapbox.js/plugins/leaflet-markercluster/v1.0.0/leaflet.markercluster.js', array( 'jquery', 'mapbox' ), $this->version, true );		
-				wp_add_inline_script('mapbox', get_inline_file($this->plugin_dir_path . 'public/js/dynamicaviation-arc.js'), 'after');
-				wp_add_inline_script('mapbox', $this->mapbox_vars(), 'after');
-				wp_add_inline_script('mapbox', get_inline_file($this->plugin_dir_path . 'public/js/dynamicaviation-mapbox.js'), 'after');
-			}
-			
 			wp_enqueue_script($this->id, $this->plugin_dir_url . 'js/dynamicaviation-public.js', $dep, $this->version, true );
+
+			if(!empty($dy_aviation_load_mapbox))
+			{
+				// Only the full search form enqueues the map and its dependencies.
+				$deferred = ['in_footer' => true, 'strategy' => 'defer'];
+				wp_register_script('dynamicaviation-mapbox-gl', self::MAPBOX_GL_URL . '.js', [], null, $deferred);
+				wp_register_script('dynamicaviation-arc', $this->plugin_dir_url . 'js/dynamicaviation-arc.js', [], $this->version, $deferred);
+				wp_register_script(
+					'dynamicaviation-mapbox',
+					$this->plugin_dir_url . 'js/dynamicaviation-mapbox.js',
+					[$this->id, 'dynamicaviation-mapbox-gl', 'dynamicaviation-arc'],
+					$this->version,
+					$deferred
+				);
+				wp_add_inline_script('dynamicaviation-mapbox', $this->mapbox_vars(), 'before');
+			}
 		}
 
 	}

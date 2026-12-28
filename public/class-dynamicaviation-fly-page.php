@@ -504,7 +504,6 @@ class Dynamic_Aviation_Fly_Page {
             if(get_query_var( 'fly' ))
             {
                 $GLOBALS['dy_aviation_load_algolia'] = true;
-				$GLOBALS['dy_aviation_load_mapbox'] = true;
 				$GLOBALS['dy_load_picker_scripts'] = true;
             }
         }

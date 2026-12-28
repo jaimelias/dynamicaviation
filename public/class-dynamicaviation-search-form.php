@@ -13,6 +13,9 @@ class Dynamic_Aviation_Search_Form {
 
 	public function full_search_form($is_two_cols = true)
 	{
+        wp_enqueue_style('dynamicaviation-mapbox-gl');
+        wp_enqueue_script('dynamicaviation-mapbox');
+
         ob_start(); 
         ?>
 
@@ -21,7 +24,7 @@ class Dynamic_Aviation_Search_Form {
                 <?php echo $this->search_form($is_two_cols); ?>
             </div>
                 <div class="pure-u-1 pure-u-sm-1-1 pure-u-md-3-5">
-                    <div class="map" id="aviation_map"></div>
+                    <div id="aviation_map"></div>
                 </div>
         </div>
         <?php

@@ -340,7 +340,6 @@ class Dynamic_Aviation_Aircrafts {
         if(isset($query->query_vars[$this->pathname]))
         {
             $GLOBALS['dy_aviation_load_algolia'] = true;
-            $GLOBALS['dy_aviation_load_mapbox'] = true;
             $GLOBALS['dy_load_picker_scripts'] = true;
         }
     }

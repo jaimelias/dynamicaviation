@@ -351,11 +351,17 @@ const algolia_execute = () => {
 	 */
 	const clearAirportSelection = field => {
 
+		const wasSelected = field.hasClass('aircraft_selected');
 		field
 			.removeClass('aircraft_selected')
 			.removeAttr('data-iata')
 			.removeAttr('data-lat')
 			.removeAttr('data-lon');
+
+		if(wasSelected)
+		{
+			thisForm.trigger('aviation:airportcleared');
+		}
 	};
 
 	/*
@@ -386,27 +392,14 @@ const algolia_execute = () => {
 			return false;
 		}
 
-		const lat = Number(
-			suggestion?._geoloc?.lat
-		);
-
-		const lon = Number(
-			suggestion?._geoloc?.lng
-		);
+		const lat = Number(suggestion._geoloc?.lat ?? NaN);
+		const lon = Number(suggestion._geoloc?.lng ?? NaN);
 
 		const attrs = {
-			'data-iata': iata
+			'data-iata': iata,
+			'data-lat': Number.isFinite(lat) ? lat : null,
+			'data-lon': Number.isFinite(lon) ? lon : null
 		};
-
-		if(Number.isFinite(lat))
-		{
-			attrs['data-lat'] = lat;
-		}
-
-		if(Number.isFinite(lon))
-		{
-			attrs['data-lon'] = lon;
-		}
 
 		field
 			.attr(attrs)
@@ -774,6 +767,7 @@ const algolia_execute = () => {
 					}
 
 					focusNextField();
+					thisForm.trigger('aviation:airportselected');
 				}
 			)
 			.on(
