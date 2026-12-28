@@ -42,22 +42,27 @@
 }
 
 #aviation_map {
-	--map-ink: #1e5162;
-	--map-shadow: 0 0 0 1px rgb(18 63 82 / 12%), 0 3px 12px rgb(18 63 82 / 16%);
+	--map-edge: color-mix(in srgb, var(--map-ink) 24%, transparent);
+	--map-shadow: 0 3px 12px rgb(0 0 0 / 16%);
 	width: 100%;
 	height: 100%;
 	min-height: 280px;
 	isolation: isolate;
 	overflow: hidden;
 	border-radius: 12px;
-	box-shadow: var(--map-shadow);
+	box-shadow: 0 0 0 1px rgb(0 0 0 / 12%), var(--map-shadow);
 }
 
 #aviation_map .mapboxgl-ctrl-group,
 #aviation_map .mapboxgl-popup-content {
-	background: #fff;
+	background: var(--map-surface);
+	box-shadow: 0 0 0 1px var(--map-edge), var(--map-shadow);
+}
+
+/* Let Mapbox square the corner where a diagonal popup tip meets the panel. */
+#aviation_map .mapboxgl-ctrl-group,
+:where(#aviation_map) div.mapboxgl-popup-content {
 	border-radius: 10px;
-	box-shadow: var(--map-shadow);
 }
 
 #aviation_map .mapboxgl-ctrl-group {
@@ -67,10 +72,49 @@
 #aviation_map .mapboxgl-ctrl-group button {
 	width: 36px;
 	height: 36px;
+	color: var(--map-ink);
+	box-shadow: none;
 }
 
 #aviation_map .mapboxgl-ctrl-group button + button {
-	border-top-color: #d9e6eb;
+	border-top-color: var(--map-edge);
+}
+
+/* Draw both zoom symbols with the button's current color. */
+#aviation_map :is(.mapboxgl-ctrl-zoom-in, .mapboxgl-ctrl-zoom-out) .mapboxgl-ctrl-icon {
+	display: grid;
+	place-items: center;
+	background-image: none;
+}
+
+#aviation_map :is(.mapboxgl-ctrl-zoom-in, .mapboxgl-ctrl-zoom-out) .mapboxgl-ctrl-icon::before {
+	content: '';
+	grid-area: 1 / 1;
+	width: 14px;
+	border-top: 2px solid;
+}
+
+#aviation_map .mapboxgl-ctrl-zoom-in .mapboxgl-ctrl-icon::after {
+	content: '';
+	grid-area: 1 / 1;
+	height: 14px;
+	border-left: 2px solid;
+}
+
+#aviation_map [class*="mapboxgl-popup-anchor-top"] .mapboxgl-popup-tip {
+	border-bottom-color: var(--map-surface);
+}
+
+#aviation_map [class*="mapboxgl-popup-anchor-bottom"] .mapboxgl-popup-tip {
+	border-top-color: var(--map-surface);
+}
+
+#aviation_map .mapboxgl-popup-anchor-left .mapboxgl-popup-tip {
+	border-right-color: var(--map-surface);
+}
+
+#aviation_map .mapboxgl-popup-anchor-right .mapboxgl-popup-tip {
+	border-left-color: var(--map-surface);
 }
 
 #aviation_map .mapboxgl-popup-content {
@@ -84,12 +128,13 @@
 	font-weight: 600;
 	line-height: 1.4;
 	text-decoration: underline;
-	text-decoration-color: #80b7c7;
+	text-decoration-color: var(--map-accent);
 	text-underline-offset: 3px;
 }
 
 #aviation_map .mapboxgl-popup-content a:hover {
-	text-decoration-color: currentColor;
+	color: var(--map-accent);
+	text-decoration-thickness: 2px;
 }
 
 #aviation_map .mapboxgl-popup-close-button {
@@ -105,13 +150,18 @@
 
 #aviation_map .mapboxgl-ctrl-group button:enabled:hover,
 #aviation_map .mapboxgl-popup-close-button:hover {
-	background-color: #e7f3f7;
+	background-color: color-mix(in srgb, var(--map-ink) 10%, var(--map-surface));
 }
 
 #aviation_map .mapboxgl-ctrl-group button:focus-visible,
 #aviation_map .mapboxgl-popup-close-button:focus-visible {
-	outline: 2px solid var(--map-ink);
+	outline: 2px solid var(--map-accent);
 	outline-offset: -3px;
+}
+
+#aviation_map .mapboxgl-popup-content a:focus-visible {
+	outline: 2px solid var(--map-accent);
+	outline-offset: 3px;
 }
 
  .ais-stats

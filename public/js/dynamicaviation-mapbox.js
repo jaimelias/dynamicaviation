@@ -15,22 +15,63 @@
 		home_url
 	} = mapbox_vars();
 
-	const {style, basemap} = {
-		'mapbox.streets': {style: 'streets-v12'},
-		'mapbox.light': {style: 'light-v11'},
-		'mapbox.dark': {style: 'dark-v11'},
-		'mapbox.outdoors': {style: 'outdoors-v12'},
-		'mapbox.standard-faded': {style: 'standard', basemap: {theme: 'faded'}},
-		'mapbox.standard-monochrome': {style: 'standard', basemap: {theme: 'monochrome'}},
-		'mapbox.standard-night': {style: 'standard', basemap: {lightPreset: 'night'}},
-		'mapbox.standard-satellite': {style: 'standard-satellite'},
-		'mapbox.satellite-streets': {style: 'satellite-streets-v12'}
+	// Cluster colors follow the 2–9, 10–99 and 100+ count ranges.
+	const {style, basemap, disc, clusters, ink, rim, dashes, outline} = {
+		'mapbox.streets': {
+			style: 'streets-v12',
+			disc: '#114B6C', clusters: ['#147289', '#125770', '#0C3955'],
+			ink: '#FFFFFF', rim: '#F5FDFF', dashes: '#BE3D15', outline: '#FFF9F1'
+		},
+		'mapbox.light': {
+			style: 'light-v11',
+			disc: '#383A7C', clusters: ['#61639C', '#494A88', '#292C60'],
+			ink: '#FDFCFF', rim: '#F3F3FF', dashes: '#B02458', outline: '#FFF5F8'
+		},
+		'mapbox.dark': {
+			style: 'dark-v11',
+			disc: '#61E1C0', clusters: ['#4FB3A5', '#69D3BC', '#AFEFDA'],
+			ink: '#092420', rim: '#081E20', dashes: '#FFB450', outline: '#2D1A0B'
+		},
+		'mapbox.outdoors': {
+			style: 'outdoors-v12',
+			disc: '#124D34', clusters: ['#35744D', '#215F40', '#103D2E'],
+			ink: '#F6FFF5', rim: '#F7FFEA', dashes: '#9B2044', outline: '#FFF6ED'
+		},
+		'mapbox.standard-faded': {
+			style: 'standard', basemap: {theme: 'faded'},
+			disc: '#375861', clusters: ['#476C71', '#3C5A61', '#26434D'],
+			ink: '#FFFDFA', rim: '#F5F2E7', dashes: '#A4482F', outline: '#FFF4E6'
+		},
+		'mapbox.standard-monochrome': {
+			style: 'standard', basemap: {theme: 'monochrome'},
+			disc: '#272D37', clusters: ['#5E6571', '#424955', '#242932'],
+			ink: '#FCFDFE', rim: '#F1F3F6', dashes: '#224FC7', outline: '#F6F9FF'
+		},
+		'mapbox.standard-night': {
+			style: 'standard', basemap: {lightPreset: 'night'},
+			disc: '#C6B4FF', clusters: ['#B6A8FF', '#CDBEFF', '#E6D8FF'],
+			ink: '#211538', rim: '#130D2B', dashes: '#59F0E1', outline: '#062D38'
+		},
+		'mapbox.standard-satellite': {
+			style: 'standard-satellite',
+			disc: '#FFD364', clusters: ['#F1B041', '#FFC854', '#FFE69B'],
+			ink: '#271D09', rim: '#180F08', dashes: '#69F3FF', outline: '#042739'
+		},
+		'mapbox.satellite-streets': {
+			style: 'satellite-streets-v12',
+			disc: '#A1DEFF', clusters: ['#7CC5FB', '#A0DEFE', '#C8F0FF'],
+			ink: '#0A243B', rim: '#031825', dashes: '#FFA27C', outline: '#210F18'
+		}
 	}[mapbox_map_id] ?? {};
 
 	if(!mapbox_token || typeof style !== 'string')
 	{
 		return;
 	}
+
+	container.style.setProperty('--map-surface', rim);
+	container.style.setProperty('--map-ink', disc);
+	container.style.setProperty('--map-accent', dashes);
 
 	// Keep cluster and route colors independent of Standard's lighting.
 	const isStandard = style.startsWith('standard');
@@ -87,17 +128,17 @@
 		context.shadowColor = '#07232e50';
 		context.shadowBlur = 3;
 		context.shadowOffsetY = 3;
-		context.fillStyle = '#113d50';
+		context.fillStyle = disc;
 		context.fill();
 		context.shadowColor = 'transparent';
-		context.strokeStyle = '#fff';
+		context.strokeStyle = rim;
 		context.lineWidth = 2;
 		context.stroke();
 
 		context.rotate(37 * Math.PI / 180);
 		context.scale(0.8, 0.8);
 		context.translate(-18, -18);
-		context.fillStyle = '#fff';
+		context.fillStyle = ink;
 		context.fill(new Path2D('M18 6Q20 6 20 11V15L29 21V23L20 20V26L23 28V30L18 29L13 30V28L16 26V20L7 23V21L16 15V11Q16 6 18 6Z'));
 		map.addImage('aviation-disc', context.getImageData(0, 0, canvas.width, canvas.height), {pixelRatio: 2});
 	};
@@ -121,8 +162,8 @@
 			paint: {
 				...(isStandard && {'circle-emissive-strength': 1}),
 				'circle-radius': ['step', count, 16, 10, 18, 100, 21],
-				'circle-color': ['step', count, '#20778b', 10, '#1e5b70', 100, '#123f52'],
-				'circle-stroke-color': '#fff',
+				'circle-color': ['step', count, clusters[0], 10, clusters[1], 100, clusters[2]],
+				'circle-stroke-color': rim,
 				'circle-stroke-width': 2
 			}
 		});
@@ -137,7 +178,7 @@
 				'text-size': 13,
 				'text-allow-overlap': true
 			},
-			paint: {'text-color': '#fff'}
+			paint: {'text-color': ink}
 		});
 		map.addLayer({
 			id: airportLayer,
@@ -271,7 +312,6 @@
 
 	const addRoute = form => {
 		map.addSource(routeLayer, {type: 'geojson', data: empty});
-		const dark = style.startsWith('dark') || style.includes('satellite') || basemap?.lightPreset === 'night';
 		const addDashes = (id, width, color) => {
 			// Mapbox measures dashes in line widths. Keep both strokes aligned at 7px.
 			const dash = 7 / width;
@@ -288,8 +328,8 @@
 				}
 			}, clusterLayer);
 		};
-		addDashes('aviation-route-outline', 5, dark ? '#0b2431' : '#fff');
-		addDashes(routeLayer, 3, dark ? '#ff8248' : '#e95620');
+		addDashes('aviation-route-outline', 5, outline);
+		addDashes(routeLayer, 3, dashes);
 
 		const route = map.getSource(routeLayer);
 		let hasRoute = false;
