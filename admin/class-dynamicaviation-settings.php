@@ -131,28 +131,21 @@ class Dynamic_Aviation_Settings
 			array('name' => 'mapbox_token', 'label_for' => 'mapbox_token', 'type' => 'text')
 		);
 
-		$mapbox_map_id_args = array(
+		$mapbox_map_id_args = [
 			'name' => 'mapbox_map_id',
 			'label_for' => 'mapbox_map_id',
-			'options' => array(
-				array(
-					'text' => __('Streets', 'dynamicaviation'),
-					'value' => 'mapbox.streets'
-				),
-				array(
-					'text' => __('Light', 'dynamicaviation'),
-					'value' => 'mapbox.light'
-				),
-				array(
-					'text' => __('Dark', 'dynamicaviation'),
-					'value' => 'mapbox.dark'
-				),
-				array(
-					'text' => __('Outdoors', 'dynamicaviation'),
-					'value' => 'mapbox.outdoors'
-				),
-			)
-		);
+			'options' => [
+				['text' => __('Streets', 'dynamicaviation'), 'value' => 'mapbox.streets'],
+				['text' => __('Light', 'dynamicaviation'), 'value' => 'mapbox.light'],
+				['text' => __('Dark', 'dynamicaviation'), 'value' => 'mapbox.dark'],
+				['text' => __('Outdoors', 'dynamicaviation'), 'value' => 'mapbox.outdoors'],
+				['text' => __('Standard Faded', 'dynamicaviation'), 'value' => 'mapbox.standard-faded'],
+				['text' => __('Standard Monochrome', 'dynamicaviation'), 'value' => 'mapbox.standard-monochrome'],
+				['text' => __('Standard Night', 'dynamicaviation'), 'value' => 'mapbox.standard-night'],
+				['text' => __('Standard Satellite', 'dynamicaviation'), 'value' => 'mapbox.standard-satellite'],
+				['text' => __('Satellite Streets', 'dynamicaviation'), 'value' => 'mapbox.satellite-streets'],
+			],
+		];
 
 		add_settings_field( 
 			'mapbox_map_id', 

@@ -40,16 +40,78 @@
 	padding: 20px;
 	margin: 0 0 20px 0;
 }
+
 #aviation_map {
+	--map-ink: #1e5162;
+	--map-shadow: 0 0 0 1px rgb(18 63 82 / 12%), 0 3px 12px rgb(18 63 82 / 16%);
 	width: 100%;
 	height: 100%;
 	min-height: 280px;
 	isolation: isolate;
+	overflow: hidden;
+	border-radius: 12px;
+	box-shadow: var(--map-shadow);
+}
+
+#aviation_map .mapboxgl-ctrl-group,
+#aviation_map .mapboxgl-popup-content {
+	background: #fff;
+	border-radius: 10px;
+	box-shadow: var(--map-shadow);
+}
+
+#aviation_map .mapboxgl-ctrl-group {
+	overflow: hidden;
+}
+
+#aviation_map .mapboxgl-ctrl-group button {
+	width: 36px;
+	height: 36px;
+}
+
+#aviation_map .mapboxgl-ctrl-group button + button {
+	border-top-color: #d9e6eb;
 }
 
 #aviation_map .mapboxgl-popup-content {
-	padding: 16px 20px;
-	text-align: center;
+	padding: 14px 38px 14px 16px;
+	overflow-wrap: anywhere;
+}
+
+#aviation_map .mapboxgl-popup-content a {
+	color: var(--map-ink);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+	text-decoration: underline;
+	text-decoration-color: #80b7c7;
+	text-underline-offset: 3px;
+}
+
+#aviation_map .mapboxgl-popup-content a:hover {
+	text-decoration-color: currentColor;
+}
+
+#aviation_map .mapboxgl-popup-close-button {
+	top: 6px;
+	right: 5px;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border-radius: 50%;
+	color: var(--map-ink);
+	font: 20px/1 sans-serif;
+}
+
+#aviation_map .mapboxgl-ctrl-group button:enabled:hover,
+#aviation_map .mapboxgl-popup-close-button:hover {
+	background-color: #e7f3f7;
+}
+
+#aviation_map .mapboxgl-ctrl-group button:focus-visible,
+#aviation_map .mapboxgl-popup-close-button:focus-visible {
+	outline: 2px solid var(--map-ink);
+	outline-offset: -3px;
 }
 
  .ais-stats

@@ -40,7 +40,7 @@ class Dynamic_Aviation_Image {
 
     public function get_image_pathname()
     {
-        $request_uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        $request_uri = parse_url(secure_server('REQUEST_URI'), PHP_URL_PATH);
         $cache_key = 'get_image_pathname_' . $request_uri;
 
         if(array_key_exists($cache_key, self::$cache))
@@ -79,7 +79,7 @@ class Dynamic_Aviation_Image {
 	{
         $filename = $this->get_image_pathname();
 
-        if(!$filename)
+        if(!$filename || !function_exists('imagecreatefrompng'))
         {
             return;
         }
@@ -107,36 +107,49 @@ class Dynamic_Aviation_Image {
             return;
         }
 
-        $body = wp_remote_retrieve_body($resp);
-
-
-        if($body === '')
+        $map = @imagecreatefromstring(wp_remote_retrieve_body($resp));
+        unset($resp);
+        if(!$map || !imagepalettetotruecolor($map))
         {
             return;
         }
-        
+
+        // The static map is centered on the airport. Use the interactive disc at 1x.
+        $disc = imagecreatefrompng(__DIR__ . '/img/airport-disc.png');
+        if(!$disc)
+        {
+            return;
+        }
+
+        $width = imagesx($disc);
+        $height = imagesy($disc);
+        $x = intdiv(imagesx($map) - $width, 2);
+        $y = intdiv(imagesy($map) - $height, 2);
+        imagealphablending($map, true);
+        imagecopy($map, $disc, $x, $y, 0, 0, $width, $height);
+
         header('Content-Type: image/png');
         header('Cache-Control: public, max-age=86400');
 
-        echo $body;
+        imagepng($map, null, 3);
         exit;
 	}
 
     public function airport_url_string($json)
     {
-        if(!is_array($json) || !array_key_exists('_geoloc', $json))
+        if(!is_array($json) || !isset($json['_geoloc']['lng'], $json['_geoloc']['lat']))
         {
             return '';
         }
 
         $_geoloc = $json['_geoloc'];
-        $mapbox_token = get_option('mapbox_token');
+        $mapbox_token = dy_get_option('mapbox_token');
 
         return sprintf(
-            'https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/pin-l-airport+dd3333(%1$s,%2$s)/%1$s,%2$s,8/660x440?access_token=%3$s',
-            esc_html($_geoloc['lng']),
-            esc_html($_geoloc['lat']),
-            esc_html($mapbox_token)
+            'https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/%s,%s,8/660x440?access_token=%s',
+            rawurlencode((string) $_geoloc['lng']),
+            rawurlencode((string) $_geoloc['lat']),
+            rawurlencode((string) $mapbox_token)
         );
     }
 

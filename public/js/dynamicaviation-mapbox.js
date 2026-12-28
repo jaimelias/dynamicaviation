@@ -15,23 +15,32 @@
 		home_url
 	} = mapbox_vars();
 
-	const style = {
-		'mapbox.streets': 'streets-v12',
-		'mapbox.light': 'light-v11',
-		'mapbox.dark': 'dark-v11',
-		'mapbox.outdoors': 'outdoors-v12'
-	}[mapbox_map_id];
+	const {style, basemap} = {
+		'mapbox.streets': {style: 'streets-v12'},
+		'mapbox.light': {style: 'light-v11'},
+		'mapbox.dark': {style: 'dark-v11'},
+		'mapbox.outdoors': {style: 'outdoors-v12'},
+		'mapbox.standard-faded': {style: 'standard', basemap: {theme: 'faded'}},
+		'mapbox.standard-monochrome': {style: 'standard', basemap: {theme: 'monochrome'}},
+		'mapbox.standard-night': {style: 'standard', basemap: {lightPreset: 'night'}},
+		'mapbox.standard-satellite': {style: 'standard-satellite'},
+		'mapbox.satellite-streets': {style: 'satellite-streets-v12'}
+	}[mapbox_map_id] ?? {};
 
 	if(!mapbox_token || typeof style !== 'string')
 	{
 		return;
 	}
 
+	// Keep cluster and route colors independent of Standard's lighting.
+	const isStandard = style.startsWith('standard');
+
 	// GL uses a 512px world at zoom zero. The saved zoom uses 256px.
 	const map = new mapboxgl.Map({
 		container,
 		accessToken: mapbox_token,
 		style: 'mapbox://styles/mapbox/' + style,
+		...(basemap && {config: {basemap: {show3dObjects: false, ...basemap}}}),
 		projection: 'mercator',
 		center: [mapbox_base_lon, mapbox_base_lat],
 		zoom: mapbox_map_zoom - 1,
@@ -66,21 +75,31 @@
 	// Keep a dateline crossing in the same view, including on a repeated world.
 	const nearestLongitude = (lng, reference) => lng + 360 * Math.round((reference - lng) / 360);
 
-	// One shared, high-resolution pin for every airport, independent of the style's sprite.
+	// Draw the 30px disc and its shadow once at double resolution for all airports.
 	const addAirportIcon = () => {
 		const canvas = document.createElement('canvas');
 		canvas.width = 72;
-		canvas.height = 96;
+		canvas.height = 72;
 		const context = canvas.getContext('2d');
 		context.scale(2, 2);
-		const pin = new Path2D('M18 47C15 41 1 28 1 18a17 17 0 1 1 34 0C35 28 21 41 18 47Z');
-		context.fillStyle = '#dd3333';
-		context.fill(pin);
+		context.translate(18, 18);
+		context.arc(0, 0, 14, 0, 2 * Math.PI);
+		context.shadowColor = '#07232e50';
+		context.shadowBlur = 3;
+		context.shadowOffsetY = 3;
+		context.fillStyle = '#113d50';
+		context.fill();
+		context.shadowColor = 'transparent';
 		context.strokeStyle = '#fff';
-		context.stroke(pin);
+		context.lineWidth = 2;
+		context.stroke();
+
+		context.rotate(37 * Math.PI / 180);
+		context.scale(0.8, 0.8);
+		context.translate(-18, -18);
 		context.fillStyle = '#fff';
 		context.fill(new Path2D('M18 6Q20 6 20 11V15L29 21V23L20 20V26L23 28V30L18 29L13 30V28L16 26V20L7 23V21L16 15V11Q16 6 18 6Z'));
-		map.addImage('aviation-pin', context.getImageData(0, 0, 72, 96), {pixelRatio: 2});
+		map.addImage('aviation-disc', context.getImageData(0, 0, canvas.width, canvas.height), {pixelRatio: 2});
 	};
 
 	const addAirports = () => {
@@ -93,19 +112,18 @@
 			clusterRadius: 80
 		});
 
-		const clusterColor = ['step', ['get', 'point_count'], '#6ecc39', 10, '#f0c20c', 100, '#f18017'];
+		const count = ['get', 'point_count'];
 		map.addLayer({
 			id: clusterLayer,
 			source: airportLayer,
 			type: 'circle',
 			filter: ['has', 'point_count'],
 			paint: {
-				'circle-radius': 15,
-				'circle-color': clusterColor,
-				'circle-opacity': 0.85,
-				'circle-stroke-color': clusterColor,
-				'circle-stroke-width': 5,
-				'circle-stroke-opacity': 0.45
+				...(isStandard && {'circle-emissive-strength': 1}),
+				'circle-radius': ['step', count, 16, 10, 18, 100, 21],
+				'circle-color': ['step', count, '#20778b', 10, '#1e5b70', 100, '#123f52'],
+				'circle-stroke-color': '#fff',
+				'circle-stroke-width': 2
 			}
 		});
 		map.addLayer({
@@ -115,9 +133,11 @@
 			filter: ['has', 'point_count'],
 			layout: {
 				'text-field': '{point_count}',
-				'text-size': 12,
+				'text-font': ['Open Sans Semibold'],
+				'text-size': 13,
 				'text-allow-overlap': true
-			}
+			},
+			paint: {'text-color': '#fff'}
 		});
 		map.addLayer({
 			id: airportLayer,
@@ -125,8 +145,8 @@
 			type: 'symbol',
 			filter: ['!', ['has', 'point_count']],
 			layout: {
-				'icon-image': 'aviation-pin',
-				'icon-anchor': 'bottom',
+				'icon-image': 'aviation-disc',
+				'icon-anchor': 'center',
 				'icon-allow-overlap': true
 			}
 		});
@@ -185,7 +205,7 @@
 		search(true);
 		map.on('moveend', () => search(false));
 
-		const popup = new mapboxgl.Popup({offset: [0, -45]});
+		const popup = new mapboxgl.Popup({offset: 16});
 		const layers = [airportLayer, clusterLayer];
 		const canvas = map.getCanvas();
 
@@ -223,7 +243,6 @@
 				.replace(/-+/g, '-');
 
 			const link = document.createElement('a');
-			link.className = 'large';
 			link.target = '_top';
 			link.href = home_url.replace(/\/?$/, '/') + 'fly/' + slug;
 			link.textContent = properties.title;
@@ -252,13 +271,25 @@
 
 	const addRoute = form => {
 		map.addSource(routeLayer, {type: 'geojson', data: empty});
-		map.addLayer({
-			id: routeLayer,
-			type: 'line',
-			source: routeLayer,
-			layout: {'line-cap': 'round', 'line-join': 'round'},
-			paint: {'line-color': '#ff6d33', 'line-width': 5}
-		}, clusterLayer);
+		const dark = style.startsWith('dark') || style.includes('satellite') || basemap?.lightPreset === 'night';
+		const addDashes = (id, width, color) => {
+			// Mapbox measures dashes in line widths. Keep both strokes aligned at 7px.
+			const dash = 7 / width;
+			map.addLayer({
+				id,
+				type: 'line',
+				source: routeLayer,
+				layout: {'line-cap': 'round', 'line-join': 'round'},
+				paint: {
+					...(isStandard && {'line-emissive-strength': 1}),
+					'line-color': color,
+					'line-width': width,
+					'line-dasharray': [dash, dash]
+				}
+			}, clusterLayer);
+		};
+		addDashes('aviation-route-outline', 5, dark ? '#0b2431' : '#fff');
+		addDashes(routeLayer, 3, dark ? '#ff8248' : '#e95620');
 
 		const route = map.getSource(routeLayer);
 		let hasRoute = false;
