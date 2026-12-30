@@ -97,6 +97,16 @@ class Dynamic_Aviation_Price_Table {
 
 				if(!is_array($table_price) || count($table_price) === 0) continue;
 
+				// Keep the first base-to-origin fare, including zero. Typed keys preserve strict IATA comparisons.
+				$reposition_prices = [];
+				foreach ($table_price as $rate) {
+					if (($rate[0] ?? '') !== $base_iata) {
+						continue;
+					}
+
+					$reposition_prices[serialize($rate[1] ?? '')] ??= (float) ($rate[3] ?? 0);
+				}
+
 				foreach($table_price as $route_row) {
 
 					$html_row = '';
@@ -237,17 +247,9 @@ class Dynamic_Aviation_Price_Table {
 
 					$html_row .= '<td>';
 
-					// simple reposition add-on (display-only)
-					$reposition_price = 0.0;
-
-					if ($base_iata !== $origin_iata) {
-						foreach ($table_price as $r) {
-							if (($r[0] ?? '') === $base_iata && ($r[1] ?? '') === $origin_iata) {
-								$reposition_price = (float) ($r[3] ?? 0);
-								break;
-							}
-						}
-					}
+					$reposition_price = $base_iata === $origin_iata
+						? 0.0
+						: ($reposition_prices[serialize($origin_iata)] ?? 0.0);
 
 					$display_price = (float) $one_way_price + (float) $reposition_price;
 

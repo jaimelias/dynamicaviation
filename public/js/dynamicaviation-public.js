@@ -73,10 +73,6 @@ const validateAircraftSearch = () => {
 		syncAircraftSearchErrors(thisForm);
 	});
 
-	const getFieldsByName = name => {
-		return thisForm.find('[name]').filter((_, field) => field.name === name);
-	};
-
 	const isEmpty = value => {
 		if(Array.isArray(value)) {
 			return value.length === 0;
@@ -138,66 +134,42 @@ const validateAircraftSearch = () => {
 			destinationField.addClass('invalid_field');
 		}
 
-		const formData = thisForm.serializeArray();
-
-		formData.forEach(({name, value}) => {
-
-			const thisField = getFieldsByName(name);
-
-			// Datepicker-generated shadow fields.
-			if(name.endsWith('_submit')) {
-				return;
+		const groups = new Map();
+		const groupFor = name => {
+			if (!groups.has(name)) {
+				groups.set(name, {fields: [], values: []});
 			}
+			return groups.get(name);
+		};
 
-			// Return fields are optional for a one-way flight.
-			if(isOneWay && optionalReturnFields.has(name)) {
-				return;
-			}
+		thisForm.serializeArray().forEach(({name, value}) => {
+			groupFor(name).values.push(value);
+		});
 
-			if(isEmpty(value)) {
-				invalidFields.add(name);
-				thisField.addClass('invalid_field');
-				return;
-			}
-
-			if(
-				thisField.hasClass('aircraft_list') &&
-				!thisField.hasClass('aircraft_selected')
-			) {
-				invalidFields.add(name);
-				thisField.addClass('invalid_field');
+		// Include unchecked controls, which serializeArray() omits.
+		thisForm.find('[name]').each((_, field) => {
+			if (typeof field.name === 'string') {
+				groupFor(field.name).fields.push(field);
 			}
 		});
 
-		/*
-		 * serializeArray() does not include unchecked checkbox/radio
-		 * controls, so explicitly validate required groups.
-		 */
-		thisForm.find(':input[required][name]').each((_, field) => {
-
-			const thisField = jQuery(field);
-			const name = field.name;
-			const type = (field.type || '').toLowerCase();
-
-			if(name.endsWith('_submit')) {
-				return;
+		for (const [name, {fields, values}] of groups) {
+			if (name.endsWith('_submit') || (isOneWay && optionalReturnFields.has(name))) {
+				continue;
 			}
 
-			if(isOneWay && optionalReturnFields.has(name)) {
-				return;
-			}
+			const controls = jQuery(fields);
+			const unselectedAirport = values.length > 0 &&
+				controls.hasClass('aircraft_list') && !controls.hasClass('aircraft_selected');
+			const requiredChoice = fields.some(field =>
+				field.required && (field.type === 'checkbox' || field.type === 'radio')
+			);
 
-			if(type !== 'checkbox' && type !== 'radio') {
-				return;
-			}
-
-			const fields = getFieldsByName(name);
-
-			if(!fields.is(':checked')) {
+			if (values.some(isEmpty) || unselectedAirport || (requiredChoice && !controls.is(':checked'))) {
 				invalidFields.add(name);
-				fields.addClass('invalid_field');
+				controls.addClass('invalid_field');
 			}
-		});
+		}
 
 		if(invalidFields.size > 0) {
 

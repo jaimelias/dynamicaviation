@@ -36,35 +36,44 @@ const validateAviationEstimateRequest = async () => {
 		return false;
 	}
 
-	const invalids = [];
+	const invalids = new Set();
+	const lastInvalidByName = new Map();
 	const isOneWay = Number.parseInt(thisForm.find('[name="aircraft_flight"]').val(), 10) === 0;
 	const returnFields = ['end_date', 'end_time', 'end_itinerary'];
 	const generatedFields = ['cf-turnstile-response', 'tx_id', 'lang'];
 	const formFields = formToArray(thisForm).filter(({name}) => name && !generatedFields.includes(name));
 
+	formFields.forEach(({name, value}) => {
+		const optional = isOneWay && returnFields.includes(name);
+		const invalid = !optional && (!value || value === '--' || !isValidValue({name, value, thisForm}));
+
+		// Any invalid value blocks submission. The last value controls the group's styling.
+		if (invalid) invalids.add(name);
+		lastInvalidByName.set(name, invalid);
+	});
+
 	// A quote still requires a calling code if the field was omitted from serialization.
-	if (!formFields.some(({name}) => name === 'country_calling_code')) {
+	if (!lastInvalidByName.has('country_calling_code')) {
 		thisForm.find('[name="country_calling_code"]').addClass('invalid_field');
-		invalids.push('country_calling_code');
+		invalids.add('country_calling_code');
 	}
 
-	formFields.forEach(({name, value}) => {
-		const field = thisForm.find('[name]').filter((_, input) => input.name === name);
-		field.removeClass('invalid_field');
+	thisForm.find('[name]').each((_, field) => {
+		const {name} = field;
+		if (!lastInvalidByName.has(name)) return;
 
-		if (isOneWay && returnFields.includes(name)) {
-			return;
-		}
-
-		if (!value || value === '--' || !isValidValue({name, value, thisForm})) {
-			field.addClass('invalid_field');
-			invalids.push(name);
+		const input = jQuery(field).removeClass('invalid_field');
+		if (lastInvalidByName.get(name)) {
+			input.addClass('invalid_field');
+		} else if (invalids.has(name) && !field.hasAttribute('class')) {
+			// Clearing an earlier invalid value for the same name used to leave class="".
+			field.setAttribute('class', '');
 		}
 	});
 
 	syncAviationEstimateErrors(thisForm);
-	if (invalids.length > 0) {
-		if (invalids.includes('country_calling_code')) countryDropdown();
+	if (invalids.size > 0) {
+		if (invalids.has('country_calling_code')) countryDropdown();
 		thisForm.find('.invalid_field:visible').first().trigger('focus');
 		return false;
 	}
