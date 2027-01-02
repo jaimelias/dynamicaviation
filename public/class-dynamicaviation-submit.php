@@ -4,6 +4,8 @@
 class Dynamic_Aviation_Submit
 {
     static $cache = [];
+    private ?array $aircraft = null;
+    private array $trip = [];
 
     public function __construct($id, $version, $utilities)
     {
@@ -74,13 +76,13 @@ class Dynamic_Aviation_Submit
 
     public function subject($output)
     {
-        $price = secure_post('charter_price', 0, 'floatval');
+        $price = $this->aircraft['charter_price'] ?? 0;
 
-        if (post_has('aircraft_id') && $price > 0)
+        if ($this->aircraft !== null)
         {
             $output = sprintf(
                 __('%s, %s has sent you an estimate for $%s', 'dynamicaviation'),
-                secure_post('first_name'),
+                Dynamic_Aviation_Params::get('contact_details', 'first_name'),
                 $this->site_name,
                 money($price)
             );
@@ -89,7 +91,7 @@ class Dynamic_Aviation_Submit
         {
             $output = sprintf(
                 __('%s, Your request has been sent to our specialists at %s!', 'dynamicaviation'),
-                secure_post('first_name'),
+                Dynamic_Aviation_Params::get('contact_details', 'first_name'),
                 $this->site_name
             );
         }
@@ -118,10 +120,11 @@ class Dynamic_Aviation_Submit
             return self::$cache[$cache_key] = false;
         }
 
-        $price = secure_post('charter_price', 0, 'floatval');
+        $start_itinerary = Dynamic_Aviation_Utilities::itinerary($this->trip);
+        $end_itinerary = Dynamic_Aviation_Utilities::itinerary($this->trip, true);
         $email_template = '';
 
-        if (post_has('aircraft_id') && $price > 0)
+        if ($this->aircraft !== null)
         {
             require($this->plugin_dir_path . 'public/email_templates/quote.php');
         }
@@ -130,7 +133,7 @@ class Dynamic_Aviation_Submit
             require($this->plugin_dir_path . 'public/email_templates/general.php');
         }
 
-        $email = secure_post('email', '', 'sanitize_email');
+        $email = Dynamic_Aviation_Params::get('contact_details', 'email');
 
         $headers = [
             'Content-Type: text/html; charset=UTF-8'
@@ -151,12 +154,12 @@ class Dynamic_Aviation_Submit
             return self::$cache[$cache_key] = false;
         }
 
-        $tx_id = (string) get_query_var($this->pathname);
+        $tx_id = (string) Dynamic_Aviation_Params::get('routes', 'tx-submit');
         $tx = (object) [
             'tx_id' => $tx_id,
-            'email' => secure_post('email', '', 'sanitize_email'),
-            'dy_request' => secure_post('dy_request', '', 'sanitize_key'),
-            'dy_id' => secure_post('dy_id', 0, 'absint'),
+            'email' => Dynamic_Aviation_Params::get('contact_details', 'email'),
+            'dy_request' => Dynamic_Aviation_Params::get('transaction_details', 'dy_request'),
+            'dy_id' => Dynamic_Aviation_Params::get('transaction_details', 'dy_id'),
             'status' => 'success',
             'confirmation' => [
                 'title' => __('Request Submitted', 'dynamicaviation'),
@@ -190,12 +193,12 @@ class Dynamic_Aviation_Submit
             return self::$cache[$cache_key] = false;
         }
 
-        if (!get_query_var($this->pathname))
+        if (!Dynamic_Aviation_Params::get('routes', 'tx-submit'))
         {
             return self::$cache[$cache_key] = false;
         }
 
-        if (!validate_turnstile(secure_post('cf-turnstile-response'), 'submit-transaction')) {
+        if (!validate_turnstile(Dynamic_Aviation_Params::get('transaction_details', 'cf-turnstile-response'), 'submit-transaction')) {
             return self::$cache[$cache_key] = false;
         }
 
@@ -205,86 +208,57 @@ class Dynamic_Aviation_Submit
         }
 
 
-        $output = true;
+        $valid = true;
+        foreach (['itinerary', 'flight_details', 'contact_details', 'aircraft_details'] as $group) {
+            if (!Dynamic_Aviation_Params::validate($group)) $valid = false;
+        }
+        $this->aircraft = null;
+        if (!$valid) return self::$cache[$cache_key] = false;
 
-        $required_params = [
-			'aircraft_origin' => function($name) { return !empty(secure_post($name)); },
-			'aircraft_destination' => function($name) { return !empty(secure_post('aircraft_destination')); },
-			'pax_num' => function($name) { return secure_post($name, 0, 'absint') > 0; },
-			'aircraft_flight' => function($name) { return in_array(secure_post($name, 0, 'absint'), [0, 1]);  },
-			'start_date' => function($name) { return is_valid_date(secure_post($name)); },
-			'start_time' => function($name) { return is_valid_time(secure_post($name)); },
-			'end_date' => function($name) { return ((secure_post('aircraft_flight', 0, 'absint') === 0 && secure_post($name) === '') || (secure_post('aircraft_flight', 0, 'absint') === 1 && is_valid_date(secure_post($name)))); },
-			'end_time' => function($name) { return ((secure_post('aircraft_flight', 0, 'absint') === 0 && secure_post($name) === '') || (secure_post('aircraft_flight', 0, 'absint') === 1 && is_valid_time(secure_post($name)))); },
-            'first_name' => function($name) { return !empty(secure_post($name)); }, 
-            'lastname' => function($name) { return !empty(secure_post($name)); },
-            'email' => function($name) { return is_email(secure_post($name)); },
-            'repeat_email' => function($name) { return is_email(secure_post($name)) && secure_post($name) === secure_post('email'); },
-            'phone' => function($name) { return secure_post($name, 0, 'absint') > 0; },
-            'country_calling_code' => function($name) { return secure_post($name, 0, 'absint') > 0; },
-            'aircraft_id' => function($name) { 
-                // The general request form has no selected aircraft.
-                if (!post_has($name)) {
-                    return true;
-                }
+        $this->trip = Dynamic_Aviation_Params::group('flight_details') + Dynamic_Aviation_Params::group('itinerary');
+        $submitted = Dynamic_Aviation_Params::group('aircraft_details');
+        if (!$submitted['aircraft_id']) return self::$cache[$cache_key] = true;
 
-                $aircraft_id = secure_post($name, 0, 'absint');
-
-                if($aircraft_id === 0)
-                {
-                    return false;
-                }
-
-                $post = get_post($aircraft_id);
-                return $post instanceof WP_Post && $post->post_type === 'aircrafts';
-            },
-		];
-
-		$invalids = [];
-
-		foreach($required_params as $param_name => $validation_callback)
-		{
-			if(!$validation_callback($param_name))
-			{
-				$invalids[] = sprintf(__('The required parameter "%s" is missing or invalid.', 'dynamicaviation'), $param_name);
-			}
-		}
-
-		if(count($invalids) > 0)
-		{
-			$output = false;
-			dy_errors::add($invalids, 400);
-		}
-
-
-		return self::$cache[$cache_key] = $output;
+        $post = get_post($submitted['aircraft_id']);
+        $quote = $post instanceof WP_Post ? Dynamic_Aviation_Utilities::quote($post, $this->trip) : null;
+        $aircraft = $quote['aircraft'] ?? null;
+        if (!$aircraft || $aircraft['aircraft_seats'] !== $submitted['aircraft_seats']
+            || $aircraft['charter_price'] !== round($submitted['charter_price'], 2)
+            || $aircraft['title'] !== $submitted['title']
+            || $aircraft['aircraft_url'] !== $submitted['aircraft_url']
+            || $aircraft['aircraft_weight'] !== $submitted['aircraft_weight']) {
+            dy_errors::add(__('This flight quote has changed or is unavailable. Please search again.', 'dynamicaviation'), 409);
+            return self::$cache[$cache_key] = false;
+        }
+        $this->aircraft = $aircraft;
+        return self::$cache[$cache_key] = true;
     }
 
     public function validate_tx_id(): bool
     {
-        $tx_id = get_query_var($this->pathname);
-        $email = secure_post('email', '', 'sanitize_email');
-        $dy_request = secure_post('dy_request', '', 'sanitize_key');
-        $dy_id = secure_post('dy_id', 0, 'absint');
+        $tx_id = Dynamic_Aviation_Params::get('routes', 'tx-submit');
+        $email = Dynamic_Aviation_Params::get('contact_details', 'email');
+        $dy_request = Dynamic_Aviation_Params::get('transaction_details', 'dy_request');
+        $dy_id = Dynamic_Aviation_Params::get('transaction_details', 'dy_id');
 
         if (!is_string($tx_id) || !wp_is_uuid($tx_id, 4) || !is_email($email) || $dy_id <= 0 || $dy_request !== 'estimate_request') {
             return false;
         }
 
         $post = get_post($dy_id);
-        $has_aircraft = post_has('aircraft_id');
+        $has_aircraft = Dynamic_Aviation_Params::present('aircraft_details', 'aircraft_id');
         $post_type = $has_aircraft ? 'aircrafts' : 'page';
 
         if (
             !$post instanceof WP_Post
             || $post->post_type !== $post_type
             || !(is_post_publicly_viewable($post) || current_user_can('read_post', $dy_id))
-            || ($has_aircraft && secure_post('aircraft_id', 0, 'absint') !== $dy_id)
+            || ($has_aircraft && Dynamic_Aviation_Params::get('aircraft_details', 'aircraft_id') !== $dy_id)
         ) {
             return false;
         }
 
-        if (!dy_tx::validate($tx_id, [$tx_id, $email, $dy_request, $dy_id])) {
+        if (!dy_tx::validate($tx_id, compact('tx_id', 'email', 'dy_request', 'dy_id'))) {
             return false;
         }
 

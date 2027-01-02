@@ -21,7 +21,7 @@ class Dynamic_Aviation_Price_Table {
 	{
 		$output = '';
 		$count = 0;
-		$slug = get_query_var('fly');
+		$slug = Dynamic_Aviation_Params::fly();
 		$airport_array = $this->utilities->airport_data_by_slug($slug);
 		$is_aircraft_page = is_singular('aircrafts');
 		
@@ -81,21 +81,8 @@ class Dynamic_Aviation_Price_Table {
 				$aircraft_type_slug = aviation_field('aircraft_type', $post->ID);
 				$aircraft_type = $this->utilities->aircraft_type($aircraft_type_slug);
 
-				$rates_raw = aviation_field('aircraft_rates', $post->ID);
-				$table_price = json_decode(html_entity_decode($rates_raw), true);
-
-				if (empty($table_price) || !is_array($table_price)) {
-					// Previously returned '', which nuked the whole output; skipping preserves output for other posts.
-					continue;
-				}
-				if (!array_key_exists('aircraft_rates_table', $table_price) || !is_array($table_price['aircraft_rates_table'])) {
-					// Keep original text (typo and all) but don’t kill other rows/posts.
-					continue;
-				}
-
-				$table_price = $table_price['aircraft_rates_table'];
-
-				if(!is_array($table_price) || count($table_price) === 0) continue;
+				$table_price = Dynamic_Aviation_Utilities::rate_rows(aviation_field('aircraft_rates', $post->ID));
+				if (!$table_price) continue;
 
 				// Keep the first base-to-origin fare, including zero. Typed keys preserve strict IATA comparisons.
 				$reposition_prices = [];

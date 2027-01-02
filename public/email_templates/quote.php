@@ -1,21 +1,19 @@
 <?php
 
-$price = (post_has('aircraft_id')) 
-	? money(secure_post('charter_price', 0, 'floatval'))
-	: 0;
+$price = money($this->aircraft['charter_price']);
 $transport_title = __('Charter Flight', 'dynamicaviation');
-$this_id = secure_post('aircraft_id', 0);
-$title = sanitize_text_field($_POST['title']);
-$aircraft_seats = sanitize_text_field($_POST['aircraft_seats']);
-$aircraft_weight = sanitize_text_field($_POST['aircraft_weight']);
-$aircraft_url = sanitize_text_field($_POST['aircraft_url']);
-$passengers = sanitize_text_field($_POST['pax_num']);
+$this_id = $this->aircraft['aircraft_id'];
+$title = $this->aircraft['title'];
+$aircraft_seats = $this->aircraft['aircraft_seats'];
+$aircraft_weight = $this->aircraft['aircraft_weight'];
+$aircraft_url = $this->aircraft['aircraft_url'];
+$passengers = Dynamic_Aviation_Params::get('flight_details', 'pax_num');
 $aircraft_settings = $title . ' ('.$aircraft_seats.' '.__('seats or', 'dynamicaviation').' '.$aircraft_weight.')';
 $aircraft_link = '<a href="'.esc_url($aircraft_url).'">'.esc_html($aircraft_settings).'</a>';
 
 $today = date_i18n(get_option('date_format'), strtotime('today UTC'));
 $label_doc = __('Estimate', 'dynamicaviation');
-$greeting = sprintf(__('Hello %s,', 'dynamicaviation'), sanitize_text_field($_POST['first_name']));
+$greeting = sprintf(__('Hello %s,', 'dynamicaviation'), Dynamic_Aviation_Params::get('contact_details', 'first_name'));
 $intro = __('Thank You for Your Request!', 'dynamicaviation');
 $currency_symbol = '$';
 $company_name = get_bloginfo('name');
@@ -25,16 +23,12 @@ $company_contact = ($company_phone) ?  $company_phone . ' / ' . $company_email :
 $company_address = get_option('dy_address');
 $company_tax_id = get_option('dy_tax_id');
 $label_client = __('Client', 'dynamicaviation');
-$client_name = sanitize_text_field($_POST['first_name']) . ' ' . sanitize_text_field($_POST['lastname']);
-$client_email = dy_sanitize_email((string) $_POST['email']);
-$client_phone = sanitize_text_field($_POST['country_calling_code']).sanitize_text_field($_POST['phone']);
+$client_name = Dynamic_Aviation_Params::get('contact_details', 'first_name') . ' ' . Dynamic_Aviation_Params::get('contact_details', 'lastname');
+$client_email = dy_sanitize_email((string) Dynamic_Aviation_Params::get('contact_details', 'email'));
+$client_phone = Dynamic_Aviation_Params::get('contact_details', 'country_calling_code').Dynamic_Aviation_Params::get('contact_details', 'phone');
 $label_item = __('Service', 'dynamicaviation');
 $label_total = __('Total', 'dynamicaviation');
 $label_subtotal = __('Subtotal', 'dynamicaviation');
-$start_itinerary = sanitize_text_field($_POST['start_itinerary']);
-$end_itinerary = sanitize_text_field($_POST['end_itinerary']);
-
-
 $start_itinerary = ($start_itinerary) ? __('Departure', 'dynamicaviation') . ': ' . $start_itinerary : '';
 $end_itinerary = ($end_itinerary) ? __('Return', 'dynamicaviation') . ': ' . $end_itinerary : '';
 $itinerary_html = ($end_itinerary) ? $start_itinerary.'<br/><br/>'.$end_itinerary : $start_itinerary;

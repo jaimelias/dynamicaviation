@@ -16,57 +16,22 @@ class Dynamic_Aviation_Estimate_Table {
         add_filter('dy_aviation_aircrafts_table', array($this, 'template'));
     }
 
-    public function set_params()
+    public function set_params(): void
     {
-
-        $intval_params = array('pax_num', 'aircraft_flight');
-
-        $this->param_names = array(
-            'pax_num', 
-            'aircraft_flight', 
-            'start_date',
-            'start_time',
-            'end_date',
-            'end_time',
-            'aircraft_origin',
-            'aircraft_destination',
-        );
-
-        $this->get = (object) array();
-
-        for($x = 0; $x < count($this->param_names); $x++)
-        {
-            $k = $this->param_names[$x];
-
-            if(
-                in_array($k, ['aircraft_origin', 'aircraft_destination'], true)
-            ) {
-                continue;
-            }
-
-            if(get_has($k))
-            {
-                $this->get->$k = in_array($k, $intval_params, true)
-                ? secure_get($k, 0, 'absint') 
-                : secure_get($k);
-            }
-        }
-
-
+        $this->get = (object) Dynamic_Aviation_Params::group('flight_details');
         $route = Dynamic_Aviation_Utilities::resolve_route();
-
-        if($route !== null) {
+        if ($route !== null) {
             $this->get->aircraft_origin = $route->aircraft_origin;
             $this->get->aircraft_destination = $route->aircraft_destination;
         }
     }
-    
+
     public function obj_to_inputs()
     {
         $output = '';
-        $obj = $this->get;
-        $obj->start_itinerary = $this->start_itinerary();
-        $obj->end_itinerary = $this->end_itinerary();
+        $obj = clone $this->get;
+        $obj->start_itinerary = Dynamic_Aviation_Utilities::itinerary((array) $this->get);
+        $obj->end_itinerary = Dynamic_Aviation_Utilities::itinerary((array) $this->get, true);
         $output .= "\r\n";
 
         foreach($obj as $key => $value)
@@ -91,38 +56,6 @@ class Dynamic_Aviation_Estimate_Table {
     public function pax_template()
     {
         return '<p class="large"><strong>'.esc_html(__('Passengers', 'dynamicaviation')).':</strong> <span class="linkcolor">'.esc_html($this->get->pax_num).'</span></p>';
-    }
-
-    public function start_itinerary()
-    {
-        $output = '';
-        $output .= $this->get->aircraft_origin;
-        $output .= ' &rsaquo;&rsaquo;&rsaquo; ';
-        $output .= $this->get->aircraft_destination;
-        $output .= ' '.__('on', 'dynamicaviation').' ';
-        $output .= date_i18n(get_option( 'date_format' ), strtotime($this->get->start_date));
-        $output .= ' '.__('at', 'dynamicaviation').' ';
-        $output .= $this->get->start_time;
-        return $output;
-    }
-
-    public function end_itinerary()
-    {
-        $output = '';
-
-        if($this->get->aircraft_flight === 1)
-        {
-            $output = '';            
-            $output .= $this->get->aircraft_destination;
-            $output .= ' &rsaquo;&rsaquo;&rsaquo; ';
-            $output .= $this->get->aircraft_origin;
-            $output .= ' '.__('on', 'dynamicaviation').' ';
-            $output .= date_i18n(get_option('date_format'), strtotime($this->get->end_date));
-            $output .= ' '.__('at', 'dynamicaviation').' ';
-            $output .= $this->get->end_time;
-        }
-
-        return $output;
     }
 
     public function table_container($rows)
@@ -157,141 +90,24 @@ class Dynamic_Aviation_Estimate_Table {
         return $content;
     }
 
-    public function get_routes($aicraft_id, $origin, $destination, $table_price)
+    public function iterate_rows(WP_Post $post): string
     {
-        $default = array(
-            'price' => 0,
-            'fees_per_person' => 0
-        );
+        $quote = Dynamic_Aviation_Utilities::quote($post, (array) $this->get);
+        if (!$quote) return '';
 
-        $output = $default;
-        $itinerary = array();
-        $chart = array();
-        $base = aviation_field( 'aircraft_base_iata', $aicraft_id);
-        $request_routes = array($origin, $destination);
-        sort($request_routes);
-
-        $diff = array_diff($request_routes, array($base, $base));
-        $count_diff = count($diff);
-
-        if($count_diff === 1)
-        {
-            $itinerary = array(
-                array($origin, $destination)
-            );
-
-            //option #1
-            $chart = $this->utilities->get_rates_from_itinerary($itinerary, $table_price);
-        }
-        elseif($count_diff === 2)
-        {
-            $itinerary = array(
-                array($base, $origin),
-                array($origin, $destination),
-                array($destination, $base)
-            );
-
-            //option #2
-            $chart = $this->utilities->get_rates_from_itinerary($itinerary, $table_price);
-
-            if(count($chart) === 0)
-            {
-                $itinerary = array(
-                    array($base, $origin),
-                    array($destination, $base)
-                );
-
-                //option #3
-                $chart = $this->utilities->get_rates_from_itinerary($itinerary, $table_price);
-            }
-        }
-        else
-        {
-            return $default;
-        }
-
-        $found_request_in_index = 0;
-
-        for($f = 0; $f < count($chart); $f++)
-        {
-            $chart_routes = array($chart[$f][0], $chart[$f][1]);
-            sort($chart_routes);
-            $diff_chart_request = array_diff($request_routes, $chart_routes);
-
-            $output['price'] += ($this->get->aircraft_flight === 1) 
-                ? (2 * floatval($chart[$f][3]))
-                : floatval($chart[$f][3]);
-
-            $output['fees_per_person'] += ($this->get->aircraft_flight === 1)  ? 
-                (2 * floatval($chart[$f][4]))
-                : floatval($chart[$f][4]);
-
-            
-            if(count($diff_chart_request) === 0)
-            {
-                $found_request_in_index = $f;
-            }
-        }
-
-        for($i = 0; $i < count($chart); $i++)
-        {
-            if($i === $found_request_in_index)
-            {
-                $output['duration'] = (float) $chart[$i][2];
-                $output['base_fees'] = (float) $chart[$i][5];
-                $output['seats'] = (float) $chart[$i][6];
-                $output['weight_pounds'] = (float) $chart[$i][7];
-            }
-        }
-
-        return $output;
-    }
-
-    public function iterate_rows($post, $table_price)
-    {
-        $aircraft_url   = esc_url(normalize_url($this->home_lang .'/'. $post->post_type . '/' . $post->post_name));
+        $flight_array = $quote['aircraft'];
+        $aircraft_url = esc_url($flight_array['aircraft_url']);
+        $seats = $flight_array['aircraft_seats'];
+        $weight_allowed = esc_html($flight_array['aircraft_weight']);
+        $price = $quote['price'];
+        $fees_per_person = $quote['fees_per_person'];
+        $base_fees = $quote['base_fees'];
+        $duration_in_hours = $this->utilities->convertNumberToTime($quote['duration']);
         $thumbnail   = get_the_post_thumbnail(
             $post->ID,
             [100, 100],
             ['class' => 'img-responsive', 'alt' => esc_attr($post->post_title)]
         );
-
-        $origin   = $this->get->aircraft_origin;
-        $destination = $this->get->aircraft_destination;
-        $itinerary   = $this->get_routes($post->ID, $origin, $destination, $table_price);
-
-
-        // Early exits for invalid itineraries
-        if (!$itinerary || !isset($itinerary['price'], $itinerary['duration']) || $itinerary['price'] === 0 || $itinerary['duration'] === 0) {
-            return '';
-        }
-
-        $price = (float) $itinerary['price'];
-        $fees_per_person  = (float) $itinerary['fees_per_person'];
-        $base_fees = (float)  $itinerary['base_fees'];
-        $duration_float = (float)   $itinerary['duration'];
-        $seats = (int)   $itinerary['seats'];
-        $weight_pounds  = (float) $itinerary['weight_pounds'];
-        $weight_kg   = round($weight_pounds * 0.453592);
-        $duration_in_hours  = $this->utilities->convertNumberToTime($duration_float);
-        $charter_price = $price + $base_fees + ($fees_per_person * (int) $this->get->pax_num);
-
-        // Translators: 1: weight in pounds, 2: weight in kilograms.
-        $weight_allowed = sprintf(
-            /* translators: %1$s: pounds, %2$s: kilograms */
-            __('%1$s pounds or %2$s kg', 'dynamicaviation'),
-            esc_html($weight_pounds),
-            esc_html($weight_kg)
-        );
-
-        $flight_array = [
-            'charter_price'  => $charter_price,
-            'title'  => $post->post_title,
-            'aircraft_id'   => $post->ID,
-            'aircraft_seats'  => $seats,
-            'aircraft_weight' => $weight_allowed,
-            'aircraft_url' => $aircraft_url,
-        ];
 
         // Aircraft column
         $thumbnail_link = sprintf('<a href="%s">%s</a>', $aircraft_url, $thumbnail);
@@ -540,14 +356,14 @@ class Dynamic_Aviation_Estimate_Table {
             $output .= sprintf(
                 '<p class="large"><strong>%s:</strong> %s</p>',
                 esc_html(__('Departure', 'dynamicaviation')),
-                $this->start_itinerary()
+                Dynamic_Aviation_Utilities::itinerary((array) $this->get)
             );
 
             if ((int) ($this->get->aircraft_flight ?? 0) === 1) {
                 $output .= sprintf(
                     '<p class="large"><strong>%s:</strong> %s</p>',
                     esc_html(__('Return', 'dynamicaviation')),
-                    $this->end_itinerary()
+                    Dynamic_Aviation_Utilities::itinerary((array) $this->get, true)
                 );
             }
 
@@ -556,21 +372,7 @@ class Dynamic_Aviation_Estimate_Table {
                 $wp_query->the_post();
                 global $post;
 
-                $raw_table_price = (string) aviation_field('aircraft_rates', $post->ID);
-
-                if(empty($raw_table_price)) continue;
-               
-                $table_price = json_decode(html_entity_decode($raw_table_price), true);
-
-                if(!is_array($table_price) || count($table_price) === 0) continue;
-                if(!array_key_exists('aircraft_rates_table', $table_price)) continue;
-
-                $aircraft_rates_table = $table_price['aircraft_rates_table'];
-
-                if(!is_array($aircraft_rates_table) || count($aircraft_rates_table) === 0) continue;
-                
-
-                $rows .= $this->iterate_rows($post, $aircraft_rates_table);
+                $rows .= $this->iterate_rows($post);
             }
 
             wp_reset_postdata();

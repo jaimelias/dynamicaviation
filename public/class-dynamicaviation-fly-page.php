@@ -39,7 +39,7 @@ class Dynamic_Aviation_Fly_Page {
 
 	public function return_404() : void {
 
-		$slug = get_query_var( 'fly' );
+		$slug = Dynamic_Aviation_Params::fly();
 
 		if($slug === '') {
 			return;
@@ -97,7 +97,7 @@ class Dynamic_Aviation_Fly_Page {
 
 	public function modify_wp_title($title)
 	{
-		$slug = get_query_var( 'fly' );
+		$slug = Dynamic_Aviation_Params::fly();
 
 		if ($slug) {
 
@@ -145,7 +145,7 @@ class Dynamic_Aviation_Fly_Page {
 
 	public function modify_title($title)
 	{
-		$slug = get_query_var( 'fly' );
+		$slug = Dynamic_Aviation_Params::fly();
 
 		if (in_the_loop() && $slug) {
 
@@ -183,7 +183,7 @@ class Dynamic_Aviation_Fly_Page {
     
 	public function modify_content( $content ) {
 		// Fast exits
-		$slug = get_query_var( 'fly' );
+		$slug = Dynamic_Aviation_Params::fly();
 
 		if ( ! in_the_loop() || !$slug ) {
 			return $content;
@@ -280,7 +280,7 @@ class Dynamic_Aviation_Fly_Page {
 
 	public function meta_tags()
 	{
-		$slug = get_query_var( 'fly' );
+		$slug = Dynamic_Aviation_Params::fly();
 
 		if ($slug) {
 			$airport_array = $this->utilities->airport_data_by_slug($slug);
@@ -347,7 +347,7 @@ class Dynamic_Aviation_Fly_Page {
 
 	public function ld_json($arr)
 	{
-		$slug = get_query_var( 'fly' );
+		$slug = Dynamic_Aviation_Params::fly();
 
 		if( $slug )
 		{
@@ -395,32 +395,10 @@ class Dynamic_Aviation_Fly_Page {
 					while ( $wp_query->have_posts() )
 					{
 						$wp_query->the_post();
-						$raw_table_price = aviation_field('aircraft_rates');
-
-						if(empty($raw_table_price)) continue;
-
-						$table_price = html_entity_decode($raw_table_price);
-						$table_price = json_decode($table_price, true);
-
-						if(!is_array($table_price) || !array_key_exists('aircraft_rates_table', $table_price)) continue;
-
-							$table_price = $table_price['aircraft_rates_table'];
-
-							if(!is_array($table_price) || count($table_price) === 0) continue;
-
-							for($x = 0; $x < count($table_price); $x++)
-							{
-								$row = (array) $table_price[$x];
-								$origin_iata = (string) $row[0];
-								$destination_iata = (string) $row[1];
-
-								if($origin_iata === '' || $destination_iata === '') continue;
-								
-								if(($iata == $origin_iata || $iata == $destination_iata))
-								{
-									$prices[] = (float) $row[3];
-								}
-							}
+						$rates = Dynamic_Aviation_Utilities::rate_rows(aviation_field('aircraft_rates'));
+						foreach ($rates ?? [] as $row) {
+							if ($iata === $row[0] || $iata === $row[1]) $prices[] = (float) $row[3];
+						}
 					}
 
 					wp_reset_postdata();				
@@ -487,7 +465,7 @@ class Dynamic_Aviation_Fly_Page {
 
 	public function locate_template($template)
 	{
-		if(get_query_var( 'fly' ))
+		if(Dynamic_Aviation_Params::fly())
 		{
 			$new_template = locate_template( array( 'page.php' ) );
 			return $new_template;			
@@ -501,7 +479,7 @@ class Dynamic_Aviation_Fly_Page {
 
 		if(!isset($dy_aviation_load_algolia))
         {
-            if(get_query_var( 'fly' ))
+            if(Dynamic_Aviation_Params::fly())
             {
                 $GLOBALS['dy_aviation_load_algolia'] = true;
 				$GLOBALS['dy_load_picker_scripts'] = true;
@@ -515,7 +493,7 @@ class Dynamic_Aviation_Fly_Page {
 
 		if(!isset($polylang)) return $url;
 
-		$path = get_query_var( 'fly' );
+		$path = Dynamic_Aviation_Params::fly();
 		if ( empty( $path ) ) {
 			return $url;
 		}

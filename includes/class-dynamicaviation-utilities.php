@@ -22,7 +22,7 @@ class Dynamic_Aviation_Utilities {
 	 * Resolve the instant quote route into its airport codes.
 	 */
 	public static function resolve_route() : ?object {
-		$route = get_query_var('instant_quote');
+		$route = Dynamic_Aviation_Params::get('routes', 'instant_quote');
 
 		if(
 			!is_string($route)
@@ -197,7 +197,7 @@ class Dynamic_Aviation_Utilities {
 	public function airport_data_by_slug(string $slug = '') : array {
 
 		if ($slug === '') {
-			$slug = (string) get_query_var('fly');
+			$slug = Dynamic_Aviation_Params::fly();
 		}
 
 		if ($slug === '') {
@@ -209,8 +209,6 @@ class Dynamic_Aviation_Utilities {
 		if ($slug === '') {
 			return [];
 		}
-
-		$slug = $this->sanitize_pathname($slug);
 
 		$cache_key = 'dy_airport_data_by_slug_v2_' . $slug;
 
@@ -241,65 +239,108 @@ class Dynamic_Aviation_Utilities {
 		return self::$cache[$cache_key] = $output;
 	}
 
-    public function get_rates_from_itinerary($routes, $table_price)
+    /** Blank editor rows are placeholders. Every populated row must have the eight rate columns. */
+    public static function rate_rows(string $value): ?array
     {
-        $output = [];
-        $rows = [];
-        $count_routes = count($routes);
+        $table = json_decode(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $rows = $table->aircraft_rates_table ?? null;
+        if (!is_array($rows) || !array_is_list($rows) || count($rows) > 100) return null;
 
-        for($r = 0; $r < $count_routes; $r++)
-        {
-            $o = $routes[$r][0];
-            $d = $routes[$r][1];
+        $rates = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || !array_is_list($row)) return null;
+            if (!array_filter($row, static fn(mixed $v): bool => $v !== '' && $v !== null)) continue;
+            if (count($row) !== 8) return null;
+            foreach ([0, 1] as $i) {
+                if (!is_string($row[$i]) || !preg_match('/^[a-zA-Z0-9]{1,12}$/D', $row[$i])) return null;
+                $row[$i] = strtoupper($row[$i]);
+            }
+            if ($row[0] === $row[1]) return null;
+            foreach ([2, 3, 4, 5, 6, 7] as $i) {
+                if (($row[$i] === null || $row[$i] === '') && in_array($i, [4, 5, 7], true)) $row[$i] = 0;
+                if (!is_numeric($row[$i]) || !is_finite((float) $row[$i]) || $row[$i] < 0) return null;
+            }
+            if ((float) $row[6] !== (float) (int) $row[6]) return null;
+            $rates[] = $row;
+        }
+        return $rates;
+    }
 
-            $row = array_filter($table_price, function($i) use($o, $d){
+    /** The search table and the email use exactly the same aircraft, legs and fees. */
+    public static function quote(WP_Post $post, array $trip): ?array
+    {
+        $origin = $trip['aircraft_origin'];
+        $destination = $trip['aircraft_destination'];
+        $pax = $trip['pax_num'];
+        $base = strtoupper(aviation_field('aircraft_base_iata', $post->ID));
+        $capacity = (int) aviation_field('aircraft_passengers', $post->ID);
+        if ($post->post_type !== 'aircrafts' || $base === '' || $origin === $destination
+            || $pax < 1 || $pax > 20 || $pax > $capacity) return null;
 
-                //table
-                $a1 = [$i[0], $i[1]];
-                sort($a1);
+        $rows = self::rate_rows(aviation_field('aircraft_rates', $post->ID));
+        if (!$rows) return null;
+        $rates = [];
+        foreach ($rows as $row) {
+            [$a, $b] = $row;
+            // A duplicate makes only this leg ambiguous. Other routes can still be quoted.
+            $rates[$a][$b] = $rates[$b][$a] = isset($rates[$a][$b]) ? false : $row;
+        }
 
-                //route
-                $a2 = [$o, $d];
-                sort($a2);
-
-
-                if(count(array_diff($a1, $a2)) === 0)
-                {
-                    return true;
-                }
-            });
-
-            if(!empty($row))
-            {
-                array_push($rows, ...$row);
+        $direct = $rates[$origin][$destination] ?? null;
+        if ($direct === false) return null;
+        if ($origin === $base || $destination === $base) {
+            if (!$direct) return null;
+            $legs = [$direct];
+        } else {
+            $out = $rates[$base][$origin] ?? null;
+            $back = $rates[$destination][$base] ?? null;
+            if (!$out || !$back) return null;
+            // Halve positioning fares only when a separate passenger leg exists.
+            if ($direct) {
+                $out[3] /= 2;
+                $back[3] /= 2;
+                $legs = [$out, $direct, $back];
+            } else {
+                $legs = [$out, $back];
             }
         }
 
+        $service = $direct ?? $legs[0];
+        $seats = (int) $service[6];
+        $trips = $trip['aircraft_flight'] === 1 ? 2 : 1;
+        $price = $trips * array_sum(array_column($legs, 3));
+        $fees = $trips * array_sum(array_column($legs, 4));
+        $base_fees = (float) $service[5];
+        $total = $price + $base_fees + $fees * $pax;
+        if ($price <= 0 || $service[2] <= 0 || $pax > $seats || !is_finite($total)) return null;
 
-        if(count($rows) === $count_routes)
-        {
-            $output = $rows;
+        $pounds = (float) $service[7];
+        return [
+            'price' => $price,
+            'fees_per_person' => $fees,
+            'base_fees' => $base_fees,
+            'duration' => (float) $service[2],
+            'aircraft' => [
+                'aircraft_id' => $post->ID,
+                'title' => sanitize_text_field($post->post_title),
+                'aircraft_seats' => $seats,
+                'aircraft_weight' => sprintf(__('%1$s pounds or %2$s kg', 'dynamicaviation'), $pounds, round($pounds * 0.453592)),
+                'aircraft_url' => esc_url_raw(get_permalink($post->ID)),
+                'charter_price' => round($total, 2),
+            ],
+        ];
+    }
 
-            if($count_routes === 3)
-            {
-                $output = array_map(function($v, $i){
-
-                    //divides the rate in to 2
-                    if($i === 0 || $i === 2)
-                    {
-                        $v[3] = floatval($v[3]) / 2;
-                    }
-
-                    return $v;
-                }, $output, array_keys($output));
-            }
-
-            return $output;
-        }
-        else
-        {
-            return [];
-        }
+    public static function itinerary(array $trip, bool $return = false): string
+    {
+        if ($return && $trip['aircraft_flight'] !== 1) return '';
+        $prefix = $return ? 'end' : 'start';
+        $from = $trip[$return ? 'aircraft_destination' : 'aircraft_origin'];
+        $to = $trip[$return ? 'aircraft_origin' : 'aircraft_destination'];
+        $date = date_i18n(dy_get_option('date_format'), strtotime($trip[$prefix . '_date']));
+        return esc_html($from) . ' &rsaquo;&rsaquo;&rsaquo; ' . esc_html($to)
+            . ' ' . __('on', 'dynamicaviation') . ' ' . esc_html($date)
+            . ' ' . __('at', 'dynamicaviation') . ' ' . esc_html($trip[$prefix . '_time']);
     }
 
 	public function sanitize_pathname(string $url): string

@@ -166,66 +166,12 @@ class Dynamic_Aviation_Estimate_Page
 		}
 	}
 
-	public function validate_form_search()
+	public function validate_form_search(): bool
 	{
-		$cache_key = 'validate_form_search';
-
-		if(array_key_exists($cache_key, self::$cache))
-		{
-			return self::$cache[$cache_key];
-		}
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'GET')
-        {
-            return self::$cache[$cache_key] = false;
-        }
-
-		if(!get_query_var($this->pathname)) {
-			return self::$cache[$cache_key] = false;
-		}
-
-		$output = true;
-		$route = Dynamic_Aviation_Utilities::resolve_route();
-		$required_params = [
-			'aircraft_origin' => function($name) use ($route) {
-				return $route !== null;
-			},
-			'aircraft_destination' => function($name) use ($route) {
-				return $route !== null
-					&& $route->aircraft_destination !== $route->aircraft_origin;
-			},
-			'pax_num' => function($name) { 
-				$pax_num = secure_get($name, 0, 'absint');
-				return $pax_num >= 1 && $pax_num <= 20;
-			 },
-			'aircraft_flight' => function($name) { return in_array(secure_get($name, 0, 'absint'), [0, 1]);  },
-			'start_date' => function($name) { return is_valid_date(secure_get($name)); },
-			'start_time' => function($name) { return is_valid_time(secure_get($name)); },
-			'end_date' => function($name) { return ((secure_get('aircraft_flight', 0, 'absint') === 0 && secure_get($name) === '') || (secure_get('aircraft_flight', 0, 'absint') === 1 && is_valid_date(secure_get($name)))); },
-			'end_time' => function($name) { return ((secure_get('aircraft_flight', 0, 'absint') === 0 && secure_get($name) === '') || (secure_get('aircraft_flight', 0, 'absint') === 1 && is_valid_time(secure_get($name)))); }
-		];
-
-		$invalids = [];
-
-		foreach($required_params as $param_name => $validation_callback)
-		{
-			if(!$validation_callback($param_name))
-			{
-				$invalids[] = sprintf(__('The required parameter "%s" is missing or invalid.', 'dynamicaviation'), $param_name);
-			}
-		}
-
-		if(count($invalids) > 0)
-		{
-			$output = false;
-			dy_errors::add($invalids, 400);
-		}
-
-
-
-		return self::$cache[$cache_key] = $output;
+		return self::$cache[__FUNCTION__] ??= secure_server('REQUEST_METHOD') === 'GET'
+			&& Dynamic_Aviation_Params::get('routes', 'instant_quote') !== ''
+			&& Dynamic_Aviation_Params::validate_search();
 	}
-
 
 	public function load_recaptcha_scripts($query)
 	{

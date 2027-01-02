@@ -155,59 +155,19 @@ class Dynamic_Aviation_Meta_Box
 	<?php
 	}
 
-	public function save( $post_id ) {
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
-		if ( ! isset( $_POST['aviation_nonce'] ) || ! wp_verify_nonce( $_POST['aviation_nonce'], '_aviation_nonce' ) ) return;
-		if ( ! current_user_can( 'edit_post', $post_id ) ) return;	
-		
-		if ( isset( $_POST['aircraft_rates'] ) )
-			update_post_meta( $post_id, 'aircraft_rates', esc_attr( $_POST['aircraft_rates'] ) );
-		
-		if (post_has('aircraft_flights')) {
-			$flights = filter_var(secure_post('aircraft_flights'), FILTER_VALIDATE_INT, [
-				'options' => ['min_range' => 1, 'max_range' => 100],
-			]);
+	public function save(int $post_id): void
+	{
+		if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
+		$nonce = Dynamic_Aviation_Params::get('admin_details', 'aviation_nonce');
+		if (!$nonce || !wp_verify_nonce($nonce, '_aviation_nonce') || !current_user_can('edit_post', $post_id)) return;
 
-			if ($flights !== false) {
-				update_post_meta($post_id, 'aircraft_flights', $flights);
-			}
+		$values = Dynamic_Aviation_Params::group('admin_details');
+		$errors = Dynamic_Aviation_Params::errors('admin_details', $values);
+		unset($values['aviation_nonce']);
+		foreach ($values as $key => $value) {
+			if (!post_has($key) || isset($errors[$key])) continue;
+			$stored = $key === 'aircraft_flights' ? $value : wp_slash(esc_attr($value));
+			update_post_meta($post_id, $key, $stored);
 		}
-
-
-		if ( isset( $_POST['aircraft_type'] ) )
-			update_post_meta( $post_id, 'aircraft_type', esc_attr( $_POST['aircraft_type'] ) );
-		if ( isset( $_POST['aircraft_base_iata'] ) )
-			update_post_meta( $post_id, 'aircraft_base_iata', esc_attr( $_POST['aircraft_base_iata'] ) );
-		if ( isset( $_POST['aircraft_base_name'] ) )
-			update_post_meta( $post_id, 'aircraft_base_name', esc_attr( $_POST['aircraft_base_name'] ) );	
-		if ( isset( $_POST['aircraft_base_city'] ) )
-			update_post_meta( $post_id, 'aircraft_base_city', esc_attr( $_POST['aircraft_base_city'] ) );			
-		if ( isset( $_POST['aircraft_base_lat'] ) )
-			update_post_meta( $post_id, 'aircraft_base_lat', esc_attr( $_POST['aircraft_base_lat'] ) );
-		if ( isset( $_POST['aircraft_base_lon'] ) )
-			update_post_meta( $post_id, 'aircraft_base_lon', esc_attr( $_POST['aircraft_base_lon'] ) );
-		if ( isset( $_POST['aircraft_passengers'] ) )
-			update_post_meta( $post_id, 'aircraft_passengers', esc_attr( $_POST['aircraft_passengers'] ) );
-		if ( isset( $_POST['aircraft_range'] ) )
-			update_post_meta( $post_id, 'aircraft_range', esc_attr( $_POST['aircraft_range'] ) );
-		if ( isset( $_POST['aircraft_cruise_speed'] ) )
-			update_post_meta( $post_id, 'aircraft_cruise_speed', esc_attr( $_POST['aircraft_cruise_speed'] ) );
-		if ( isset( $_POST['aircraft_max_altitude'] ) )
-			update_post_meta( $post_id, 'aircraft_max_altitude', esc_attr( $_POST['aircraft_max_altitude'] ) );
-		if ( isset( $_POST['aircraft_takeoff_field'] ) )
-			update_post_meta( $post_id, 'aircraft_takeoff_field', esc_attr( $_POST['aircraft_takeoff_field'] ) );
-		if ( isset( $_POST['aircraft_manufacturer'] ) )
-			update_post_meta( $post_id, 'aircraft_manufacturer', esc_attr( $_POST['aircraft_manufacturer'] ) );
-		if ( isset( $_POST['aircraft_model'] ) )
-			update_post_meta( $post_id, 'aircraft_model', esc_attr( $_POST['aircraft_model'] ) );
-		if ( isset( $_POST['aircraft_year_of_construction'] ) )
-			update_post_meta( $post_id, 'aircraft_year_of_construction', esc_attr( $_POST['aircraft_year_of_construction'] ) );
-		if ( isset( $_POST['aircraft_price_per_hour'] ) )
-			update_post_meta( $post_id, 'aircraft_price_per_hour', esc_attr( $_POST['aircraft_price_per_hour'] ) );
-
 	}
 }
-
-
-
-?>

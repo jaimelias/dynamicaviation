@@ -1,0 +1,117 @@
+<?php
+
+if (!defined('WPINC')) exit;
+
+final class Dynamic_Aviation_Params extends Dy_Params
+{
+    public static function scope(string $category): string
+    {
+        return $category === 'transaction_details'
+            ? Dy_Transaction_Params::scope($category)
+            : parent::scope($category);
+    }
+
+    protected static function definitions(): array
+    {
+        $airport = static fn(string $value): bool => preg_match('/^[A-Z0-9]{1,12}$/D', $value) === 1;
+        $aircraft = static fn(string $value, array $values): bool => $values['aircraft_id'] > 0 ? $value !== '' : $value === '';
+        $contact = Dy_Transaction_Params::contact_fields('POST');
+        foreach (['phone', 'country_calling_code'] as $key) {
+            // Keep formatting in emails. The existing submission rule requires a positive integer.
+            $contact[$key]['form']['validate'] = static fn(string $value): bool =>
+                filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false;
+        }
+        $contact['repeat_email']['form']['validate'] = static fn(string $value, array $values): bool =>
+            is_email($value) && $value === $values['email'];
+
+        $fields = [
+            'flight_details' => [
+                'pax_num' => self::integer(4, 'METHOD', static fn(int $count): bool =>
+                    $count > 0 && (secure_server('REQUEST_METHOD') === 'POST' || $count <= 20)),
+                'aircraft_flight' => self::integer(1, 'METHOD', static fn(int $type): bool => in_array($type, [0, 1], true)),
+                'start_date' => self::field(19, source: 'METHOD', validate: static fn(string $v): bool => is_valid_date($v)),
+                'start_time' => self::field(8, source: 'METHOD', validate: static fn(string $v): bool => is_valid_time($v)),
+                'end_date' => self::field(19, source: 'METHOD', validate: static fn(string $v, array $trip): bool =>
+                    $trip['aircraft_flight'] === 1 ? is_valid_date($v) : $v === ''),
+                'end_time' => self::field(8, source: 'METHOD', validate: static fn(string $v, array $trip): bool =>
+                    $trip['aircraft_flight'] === 1 ? is_valid_time($v) : $v === ''),
+            ],
+            'routes' => [
+                'fly' => self::field(200, 'strval', source: 'ROUTE',
+                    validate: static fn(string $slug): bool => preg_match('/^[a-z0-9-]+$/D', $slug) === 1),
+                'instant_quote' => self::field(25, 'strval', source: 'ROUTE'),
+                'tx-submit' => self::field(36, 'strval', source: 'ROUTE'),
+            ],
+            'itinerary' => [
+                'aircraft_origin' => self::field(12, 'strtoupper', validate: $airport),
+                'aircraft_destination' => self::field(12, 'strtoupper', validate: static fn(string $v, array $values): bool =>
+                    $airport($v) && $v !== $values['aircraft_origin']),
+                'start_itinerary' => self::field(256),
+                'end_itinerary' => self::field(256),
+            ],
+            'aircraft_details' => [
+                'aircraft_id' => self::integer(20, validate: static fn(int $v): bool =>
+                    $v > 0 || !self::present('aircraft_details', 'aircraft_id')),
+                'aircraft_seats' => self::integer(4, validate: static fn(int $v, array $values): bool =>
+                    $values['aircraft_id'] > 0 ? $v > 0 : $v === 0),
+                'aircraft_weight' => self::field(128, validate: $aircraft),
+                'aircraft_url' => self::field(2048, 'esc_url_raw', validate: static fn(string $v, array $values): bool =>
+                    $aircraft($v, $values) && ($v === '' || filter_var($v, FILTER_VALIDATE_URL) !== false)),
+                'charter_price' => self::field(32, 'floatval', 0.0, validate: static fn(float $v, array $values): bool =>
+                    $values['aircraft_id'] > 0 ? $v > 0 : $v === 0.0),
+                'title' => self::field(255, validate: $aircraft),
+            ],
+            'contact_details' => $contact,
+            'transaction_details' => Dy_Transaction_Params::identity_fields(),
+            'admin_details' => [
+                'aviation_nonce' => self::field(12),
+                'aircraft_rates' => self::field(1048576, 'strval', validate: static fn(string $v): bool =>
+                    $v === '' || Dynamic_Aviation_Utilities::rate_rows($v) !== null),
+                'aircraft_flights' => self::integer(3, validate: static fn(int $v): bool => $v >= 1 && $v <= 100),
+                'aircraft_type' => self::field(4),
+                'aircraft_base_iata' => self::field(12),
+                'aircraft_base_name' => self::field(255),
+                'aircraft_base_city' => self::field(255),
+                'aircraft_base_lat' => self::field(32),
+                'aircraft_base_lon' => self::field(32),
+                'aircraft_passengers' => self::field(8),
+                'aircraft_range' => self::field(32),
+                'aircraft_cruise_speed' => self::field(32),
+                'aircraft_max_altitude' => self::field(32),
+                'aircraft_takeoff_field' => self::field(32),
+                'aircraft_manufacturer' => self::field(128),
+                'aircraft_model' => self::field(128),
+                'aircraft_year_of_construction' => self::field(4),
+                'aircraft_price_per_hour' => self::field(32),
+            ],
+        ];
+        foreach ($fields as $group => $params) {
+            foreach ($params as $key => $field) {
+                $fields[$group][$key]['form']['error'] = static fn(): string =>
+                    sprintf(__('The required parameter "%s" is missing or invalid.', 'dynamicaviation'), $key);
+            }
+        }
+        return $fields;
+    }
+
+    public static function fly(): string
+    {
+        $slug = self::get('routes', 'fly');
+        if ($slug === '') return '';
+        if (self::fields('routes')['fly']['form']['validate']($slug)) return $slug;
+        dy_errors::add(__('Invalid Destination', 'dynamicaviation'), 404);
+        return '';
+    }
+
+    public static function validate_search(): bool
+    {
+        $route = Dynamic_Aviation_Utilities::resolve_route();
+        $errors = [];
+        if (!$route) $errors[] = self::fields('itinerary')['aircraft_origin']['form']['error']();
+        if (!$route || $route->aircraft_destination === $route->aircraft_origin) {
+            $errors[] = self::fields('itinerary')['aircraft_destination']['form']['error']();
+        }
+        if ($errors) dy_errors::add($errors, 400);
+        return self::validate('flight_details') && !$errors;
+    }
+}

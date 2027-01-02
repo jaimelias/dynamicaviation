@@ -38,6 +38,9 @@ class Dynamic_Aviation_Core {
 			require_once $plugin_dir_path . 'submodules/dy-core/loader.php';
 		}
 
+		require_once $plugin_dir_path . 'includes/class-dynamicaviation-params.php';
+		Dynamic_Aviation_Params::register();
+
 		//includes
 		require_once $plugin_dir_path . 'includes/class-dynamicaviation-fields.php';
 		require_once $plugin_dir_path . 'includes/class-dynamicaviation-utilities.php';
