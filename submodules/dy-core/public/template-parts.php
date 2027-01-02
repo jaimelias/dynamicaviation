@@ -4,6 +4,9 @@ if ( !defined( 'WPINC' ) ) exit;
 
 #[AllowDynamicProperties]
 class Dynamic_Core_Public {
+
+    public string $plugin_dir_url_file;
+    public string $dirname_file;
     
     public function __construct(int|string $version)
     {
@@ -15,7 +18,6 @@ class Dynamic_Core_Public {
 		{
 			// Minimalizr loads dy-core from the parent template, even with a child theme.
 			$this->plugin_dir_url_file = get_template_directory_uri().'/submodules/dy-core/';
-			$this->plugin_dir = get_template_directory().'/submodules/dy-core/';
 		}
 
         add_shortcode('whatsapp', [$this, 'whatsapp_button']);
@@ -33,8 +35,7 @@ class Dynamic_Core_Public {
         add_action('send_headers', [$this, 'send_headers']);
     }
 
-    public function resource_hints($urls, $relation_type)
-    {
+    public function resource_hints($urls, $relation_type) : array{
         global $dy_load_turnstile_scripts;
 
         if(
@@ -48,8 +49,7 @@ class Dynamic_Core_Public {
         return $urls;
     }
 
-    public function enqueue_scripts()
-    {
+    public function enqueue_scripts() : void{
         global $dy_load_turnstile_scripts;
         global $dy_load_picker_scripts;
         global $dy_load_request_form_utilities_scripts;
@@ -114,8 +114,7 @@ class Dynamic_Core_Public {
     }
 
 
-    public function enqueue_styles()
-    {
+    public function enqueue_styles() : void{
         global $dy_load_picker_scripts;
         global $dy_load_request_form_utilities_scripts;
 
@@ -129,55 +128,39 @@ class Dynamic_Core_Public {
         }
     }
 
-    public function sentry()
-    {
+    public function sentry() : string {
         return 'Sentry.onLoad((function(){Sentry.init({tracesSampleRate: 1.0})}));';
     }
     
-    public function args()
+    public function args(): string
     {
         global $post;
 
-        $site_time = get_site_time();
-        // Cached pages get the current time from the uncached dy-core/args endpoint.
-        unset($site_time['site_timestamp']);
-
-        $args = array(
+        $args = [
             'homeUrl' => home_url(),
             'permalink' => get_the_permalink(),
             'wpJsonUrl' => rest_url('dy-core'),
             'txSignSlug' => DY_CORE_TX_SIGN_SLUG,
             'lang' => current_language(),
-            'whatsappNumber' => whatsapp_number()
-        );
+            'whatsappNumber' => whatsapp_number(),
+        ];
 
-        foreach($site_time as $k => $v)
-        {
-            $args[$k] = $v;
-        }
-
-
-        if($post instanceof WP_Post)
-        {
+        if ($post instanceof WP_Post) {
             $args['post_id'] = $post->ID;
             $args['post_title'] = $post->post_title;
         }
 
-        $analytics = strtoupper(
-            trim((string) get_option('dy_gtag_tracking_id'))
-        );
+        $analytics = strtoupper(trim((string) get_option('dy_gtag_tracking_id')));
 
-        if(1 === preg_match('/^G-[A-Z0-9]+$/', $analytics))
-        {
+        if (preg_match('/^G-[A-Z0-9]+$/', $analytics) === 1) {
             $args['google_analytics_id'] = $analytics;
         }
-        
-        return 'const dyCoreArgs = '.json_encode($args).';';
+
+        return 'const dyCoreArgs = ' . json_encode($args) . ';';
     }
 
 
-    public function gtag_tracking_script()
-    {
+    public function gtag_tracking_script() : void{
         $analytics = strtoupper(
             trim((string) get_option('dy_gtag_tracking_id'))
         );
@@ -243,8 +226,7 @@ class Dynamic_Core_Public {
         <?php
     }
 
-    public function gtag_conversion_events_script()
-    {
+    public function gtag_conversion_events_script() : void {
         $events = isset($GLOBALS['dy_gtag_server_events'])
             && is_array($GLOBALS['dy_gtag_server_events'])
                 ? array_values($GLOBALS['dy_gtag_server_events'])
@@ -390,20 +372,18 @@ class Dynamic_Core_Public {
     }
 
 
-	public function whatsapp_button($content = '')
-	{
+	public function whatsapp_button($content = '') : string {
 		return whatsapp_button();
 	}
-    public function picker_containers()
-    {
+
+    public function picker_containers() : void {
         ?>
             <div id="datepicker-container"></div>
             <div id="timepicker-container"></div>
         <?php
     }
 
-    public function whatsapp_modal()
-    {
+    public function whatsapp_modal() : void {
         ?>
 
             <dialog id="dy-whatsapp-modal" aria-label="<?php echo esc_attr__('WhatsApp', 'dycore'); ?>">
@@ -417,8 +397,7 @@ class Dynamic_Core_Public {
         <?php
     }
 
-    public function whatsapp_modal_css()
-    {
+    public function whatsapp_modal_css() : void{
         ?>
         <style type="text/css" id="whatsapp-modal-css">
 
@@ -502,7 +481,7 @@ class Dynamic_Core_Public {
         <?php
     }
 
-    public function send_headers () {
+    public function send_headers () : void {
         // Evitar admin, ajax, cron y REST API
         if (is_admin() || wp_doing_ajax() || wp_doing_cron() || (defined('REST_REQUEST') && REST_REQUEST)) {
             return;

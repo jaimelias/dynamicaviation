@@ -369,7 +369,7 @@ class Dynamic_Aviation_Utilities {
         if ($title === '' || $title === '--') $title = $fallback;
         $oversized = !Dy_WAF::allows(Dynamic_Aviation_Params::scope('aircraft_details'), 'title', $title);
 
-        return [
+        $quote = [
             'form_title' => $oversized ? $fallback : $title,
             'price' => $price,
             'fees_per_person' => $fees,
@@ -386,6 +386,8 @@ class Dynamic_Aviation_Utilities {
                 'charter_price' => round($total, 2),
             ],
         ];
+        $offer = ['title' => $quote['form_title']] + $quote['aircraft'];
+        return Dynamic_Aviation_Params::valid_offer($offer) ? $quote : null;
     }
 
     public static function itinerary(array $trip, bool $return = false): string

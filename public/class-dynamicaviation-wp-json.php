@@ -12,6 +12,10 @@ class Dynamic_Aviation_WP_JSON {
 		$this->id = $id;
         $this->utilities = $utilities;
         add_action( 'rest_api_init', array($this, 'register_aviation_core_args') );
+        add_filter('dy_core_wp_json_args', static function (array $args): array {
+            $args['aviation_today'] = current_datetime()->format('Y-m-d');
+            return $args;
+        });
     }
 
     public function register_aviation_core_args()

@@ -42,7 +42,7 @@ class Dy_WAF {
      * Sanitizers receive one unslashed string and must return a scalar.
      * max_length applies per value. max_items counts across nested arrays.
      *
-     * @param array<string, array{max_length: positive-int, sanitizer: callable, max_items?: positive-int, scalar?: bool, error?: string}> $params
+     * @param array<string, array{max_length: positive-int, sanitizer: callable, max_items?: positive-int, scalar?: bool, multiline?: bool, error?: string}> $params
      */
     public static function add(array $params, string $scope = '', bool $replace = true): void {
         foreach ($params as $name => $rules) {
@@ -57,6 +57,7 @@ class Dy_WAF {
                 !is_int($max_length) || $max_length < 1
                 || !is_callable($sanitizer)
                 || !is_bool($rules['scalar'] ?? false)
+                || !is_bool($rules['multiline'] ?? false)
                 || (isset($rules['error']) && (!is_string($rules['error']) || trim($rules['error']) === ''))
                 || ($max_items !== null && (!is_int($max_items) || $max_items < 1))
             ) {
@@ -73,6 +74,7 @@ class Dy_WAF {
             if ($scope === '') {
                 self::$secured_params[$name] = $rule;
             } else {
+                if (!empty($rules['multiline'])) $rule['multiline'] = true;
                 self::$scopes[$scope][$name] = $rule;
                 self::$revisions[$scope] = (self::$revisions[$scope] ?? 0) + 1;
             }
@@ -83,15 +85,24 @@ class Dy_WAF {
         return self::$revisions[$scope] ?? 0;
     }
 
-    public static function allows(string $scope, string $key, mixed $value): bool {
+    private static function scoped_value(string $scope, string $key, mixed $value): ?string {
         $spec = self::$scopes[$scope][$key] ?? throw new LogicException("Unknown WAF rule $scope.$key");
-        return is_scalar($value) && self::within_limit((string) $value, $spec['max_length']);
+        if (!is_scalar($value)) return null;
+        $value = (string) $value;
+        // A textarea counts each submitted CRLF as one character.
+        if (!empty($spec['multiline'])) $value = str_replace(["\r\n", "\r"], "\n", $value);
+        return self::within_limit($value, $spec['max_length']) ? $value : null;
+    }
+
+    public static function allows(string $scope, string $key, mixed $value): bool {
+        return self::scoped_value($scope, $key, $value) !== null;
     }
 
     /** REST endpoints retain their own error responses. */
     public static function try_filter(string $scope, string $key, mixed $value): ?string {
-        if (!self::allows($scope, $key, $value)) return null;
-        $clean = self::$scopes[$scope][$key]['sanitizer']((string) $value);
+        $value = self::scoped_value($scope, $key, $value);
+        if ($value === null) return null;
+        $clean = self::$scopes[$scope][$key]['sanitizer']($value);
         return is_scalar($clean) ? (string) $clean : null;
     }
 

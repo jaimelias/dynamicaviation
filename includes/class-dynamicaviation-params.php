@@ -13,8 +13,20 @@ final class Dynamic_Aviation_Params extends Dy_Params
             : parent::scope($category);
     }
 
+    private static function flight_time(string $date, string $time): ?DateTimeImmutable
+    {
+        if (!is_valid_date($date) || !is_valid_time($time)) return null;
+
+        // PHP shifts nonexistent local times forward during a daylight-saving gap.
+        $local = substr($date, 0, 10) . ' ' . str_pad($time, 8, '0', STR_PAD_LEFT);
+        $flight = DateTimeImmutable::createFromFormat('!Y-m-d h:i A', $local, wp_timezone());
+        return $flight && $flight->format('Y-m-d h:i A') === $local ? $flight : null;
+    }
+
     protected static function definitions(): array
     {
+        // Both supported date formats use the separate flight time for the itinerary.
+        $day = static fn(string $date): string => substr($date, 0, 10);
         $airport = static fn(string $value): bool => preg_match('/^[A-Z0-9]{1,12}$/D', $value) === 1;
         $aircraft = static fn(string $value, array $values): bool => $values['aircraft_id'] > 0 ? $value !== '' : $value === '';
         $contact = Dy_Transaction_Params::contact_fields('POST');
@@ -30,12 +42,21 @@ final class Dynamic_Aviation_Params extends Dy_Params
                 'pax_num' => self::integer(4, 'METHOD', static fn(int $count): bool =>
                     $count > 0 && (secure_server('REQUEST_METHOD') === 'POST' || $count <= 20)),
                 'aircraft_flight' => self::integer(1, 'METHOD', static fn(int $type): bool => in_array($type, [0, 1], true)),
-                'start_date' => self::field(19, source: 'METHOD', validate: static fn(string $v): bool => is_valid_date($v)),
-                'start_time' => self::field(8, source: 'METHOD', validate: static fn(string $v): bool => is_valid_time($v)),
+                'start_date' => self::field(19, source: 'METHOD', validate: static fn(string $v): bool =>
+                    is_valid_date($v) && $day($v) >= current_datetime()->format('Y-m-d')),
+                'start_time' => self::field(8, source: 'METHOD', validate: static function (string $v, array $trip): bool {
+                    $start = self::flight_time($trip['start_date'], $v);
+                    // The picker has no UTC offset to distinguish the two occurrences of a repeated minute.
+                    return $start !== null && $start->format('Y-m-d H:i') >= current_datetime()->format('Y-m-d H:i');
+                }),
                 'end_date' => self::field(19, source: 'METHOD', validate: static fn(string $v, array $trip): bool =>
-                    $trip['aircraft_flight'] === 1 ? is_valid_date($v) : $v === ''),
-                'end_time' => self::field(8, source: 'METHOD', validate: static fn(string $v, array $trip): bool =>
-                    $trip['aircraft_flight'] === 1 ? is_valid_time($v) : $v === ''),
+                    $trip['aircraft_flight'] === 1 ? is_valid_date($v) && $day($v) >= $day($trip['start_date']) : $v === ''),
+                'end_time' => self::field(8, source: 'METHOD', validate: static function (string $v, array $trip): bool {
+                    if ($trip['aircraft_flight'] !== 1) return $v === '';
+                    $start = self::flight_time($trip['start_date'], $trip['start_time']);
+                    $end = self::flight_time($trip['end_date'], $v);
+                    return $end !== null && ($start === null || $end > $start);
+                }),
             ],
             'routes' => [
                 'fly' => self::field(200, 'strval', source: 'ROUTE',
@@ -95,6 +116,17 @@ final class Dynamic_Aviation_Params extends Dy_Params
             }
         }
         return $fields;
+    }
+
+    /** Check the generated button payload without reading or rejecting the current request. */
+    public static function valid_offer(array $offer): bool
+    {
+        $scope = self::scope('aircraft_details');
+        foreach (self::fields('aircraft_details') as $key => $field) {
+            $value = $offer[$key] ?? $field['default'];
+            if (!Dy_WAF::allows($scope, $key, $value) || !$field['form']['validate']($value, $offer)) return false;
+        }
+        return true;
     }
 
     public static function fly(): string

@@ -15,6 +15,8 @@ final class Dy_Transaction_Params extends Dy_Params
         $optional_count = static fn(int $limit): array =>
             self::field($limit, 'absint', 0, 'METHOD', storage: 'absint', blank_as_zero: true);
         $text = static fn(int $limit): array => self::field($limit, source: 'METHOD', storage: 'sanitize_text_field');
+        $inquiry = self::field(4000, 'sanitize_textarea_field', source: 'METHOD', storage: 'sanitize_textarea_field');
+        $inquiry['waf']['multiline'] = true;
         return $definitions = [
             'booking_details' => [
                 'pax_regular' => self::field(4, 'absint', 0, 'METHOD', storage: 'absint'),
@@ -31,7 +33,7 @@ final class Dy_Transaction_Params extends Dy_Params
                 'force_availability' => self::field(5, 'Dy_Params::boolean', false, 'METHOD', storage: 'Dy_Params::boolean'),
             ],
             'contact_details' => self::contact_fields('METHOD') + [
-                'inquiry' => self::field(4000, 'sanitize_textarea_field', source: 'METHOD', storage: 'sanitize_textarea_field'),
+                'inquiry' => $inquiry,
             ],
         ];
     }

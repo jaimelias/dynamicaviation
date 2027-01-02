@@ -493,6 +493,8 @@ const formSubmit = ({method, action, formFields}) => {
 
     formFields.forEach(i => {
         let input = document.createElement('input');
+        // A text input strips the line breaks from a textarea value.
+        if (i.name === 'inquiry') input.type = 'hidden';
         input.name = i.name;
         input.value = i.value;
         newForm.appendChild(input);

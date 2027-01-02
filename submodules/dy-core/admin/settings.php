@@ -24,14 +24,10 @@ class Dynamic_Core_Admin {
         $this->page_facebook = $this->slug . '-facebook';
         $this->page_cloudflare = $this->slug . '-cloudflare';
 
-		$this->plugin_dir_url_file = plugin_dir_url( dirname( __DIR__ ) . '/loader.php' );
 		$this->plugin_dir = dirname( __DIR__ );
-
-		if(is_in_theme())
-		{
-			$this->plugin_dir_url_file = get_stylesheet_directory_uri().'/submodules/dy-core/';
-			$this->plugin_dir = get_template_directory().'/submodules/dy-core/';
-		}
+		$this->plugin_dir_url_file = is_in_theme()
+			? get_template_directory_uri() . '/submodules/dy-core/'
+			: plugin_dir_url( $this->plugin_dir . '/loader.php' );
 
         add_action('admin_init', [$this, 'settings_init'], 1);
         add_action('admin_menu', [$this, 'admin_menu'], 1);

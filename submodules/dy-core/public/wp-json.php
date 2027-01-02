@@ -152,27 +152,21 @@ class Dynamic_Core_WP_JSON
         );
     }
 
-    public function core_args_callback($req)
+    public function core_args_callback(WP_REST_Request $req): WP_REST_Response
     {
+        // Evaluated before the filter, as in the original.
         $site_time = get_site_time();
 
-        $args = apply_filters('dy_core_wp_json_args', []);
-        
-        $args['dy_nonce'] = wp_create_nonce('dy_nonce');
+        $args = array_replace(
+            apply_filters('dy_core_wp_json_args', []),
+            ['dy_nonce' => wp_create_nonce('dy_nonce')],
+            $site_time,
+        );
 
-        foreach($site_time as $k => $v)
-        {
-            $args[$k] = $v;
-        }
-
-        $result = new WP_REST_Response($args, 200);
-
-        $result->set_headers(array(
+        return new WP_REST_Response($args, 200, [
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             'Pragma' => 'no-cache',
-        ));
-
-        return $result;
+        ]);
     }
 
     public function country_codes_cb($request)

@@ -13,14 +13,19 @@ const aircraft_timepicker = () =>	{
 	});
 }
 
-const aircraft_datepicker = () =>	{
-	
-	const args = {
-		format: 'yyyy-mm-dd',
-		min: true
-	};
+const aircraft_datepicker = async () => {
+	const fields = jQuery('#aircraft_search_form').find('input.datepicker');
+	if (!fields.length) return;
 
-	jQuery('#aircraft_search_form').find('input.datepicker').each(function(){
+	// If the clock is unavailable, leave the date limit to server validation.
+	const clock = await getNonce().catch(() => null);
+	const args = {format: 'yyyy-mm-dd', min: false};
+	if (/^\d{4}-\d{2}-\d{2}$/.test(clock?.aviation_today)) {
+		const [year, month, day] = clock.aviation_today.split('-').map(Number);
+		args.min = new Date(year, month - 1, day);
+	}
+
+	fields.each(function(){
 		
 		const thisField = jQuery(this);
 
