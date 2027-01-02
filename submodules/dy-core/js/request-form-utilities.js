@@ -147,53 +147,23 @@ const isValidValue = ({ name, value, thisForm }) => {
 	}
   };
   
-  const isValidCVV = (value, ccValue) => {
-    if (!value || !ccValue) {
-        return false;
-    }
+const cardDigits = value => String(value ?? '').replace(/[ -]/g, '');
 
-    // Ensure CVV is numeric
-    if (!/^\d+$/.test(value)) {
-        return false;
-    }
-
-    // Mastercard's 2-series spans 2221 through 2720 inclusive.
-    const prefix = Number(String(ccValue).replace(/[\s-]/g, '').slice(0, 4));
-    let cardType;
-    if (/^4/.test(ccValue)) {
-        cardType = 'visa';
-    } else if (/^5[1-5]/.test(ccValue) || (prefix >= 2221 && prefix <= 2720)) {
-        cardType = 'mastercard';
-    } else {
-        return false; // Invalid card type
-    }
-
-	console.log({cardType})
-
-    // Validate CVV length based on card type
-    switch (cardType) {
-        case 'visa':
-        case 'mastercard':
-            return value.length === 3;
-        case 'amex':
-            return value.length === 4;
-        default:
-            return false;
-    }
+const cardLengths = digits => {
+	if (!/^\d+$/.test(digits)) return [];
+	if (digits.startsWith('4')) return [13, 16, 18, 19];
+	const prefix = Number(digits.slice(0, 4));
+	return /^5[1-5]/.test(digits) || (prefix >= 2221 && prefix <= 2720) ? [16] : [];
 };
 
-
+const isValidCVV = (value, ccValue) => /^\d{3}$/.test(value) && cardLengths(cardDigits(ccValue)).length > 0;
 
 const isValidCard = value => {
-  
-	if (/[^0-9-\s]+/.test(value))
-	{
-		return false;
-	}
+	value = cardDigits(value);
+	if (!cardLengths(value).includes(value.length)) return false;
 
 	let nCheck = 0;
 	let bEven = false;
-	value = value.replace(/\D/g, '');
 
 	for (let n = value.length - 1; n >= 0; n--)
 	{

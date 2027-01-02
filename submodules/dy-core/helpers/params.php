@@ -17,10 +17,13 @@ abstract class Dy_Params
         string $source = 'POST',
         ?Closure $validate = null,
         ?Closure $error = null,
-        ?string $storage = null
+        ?string $storage = null,
+        bool $blank_as_zero = false
     ): array {
+        // Normalize only the empty form string before strict numeric conversion.
+        $normalize = $blank_as_zero ? static fn(string $v): string => ($v === '' ? '0' : $v) : 'strval';
         return [
-            'waf' => ['scalar' => true, 'max_length' => $limit, 'sanitizer' => 'strval'],
+            'waf' => ['scalar' => true, 'max_length' => $limit, 'sanitizer' => $normalize],
             'source' => $source,
             'sanitize' => $sanitize,
             'default' => $default,

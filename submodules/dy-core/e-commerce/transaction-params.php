@@ -12,20 +12,21 @@ final class Dy_Transaction_Params extends Dy_Params
         static $definitions;
         if (isset($definitions)) return $definitions;
 
-        $count = self::field(4, 'absint', 0, 'METHOD', storage: 'absint');
+        $optional_count = static fn(int $limit): array =>
+            self::field($limit, 'absint', 0, 'METHOD', storage: 'absint', blank_as_zero: true);
         $text = static fn(int $limit): array => self::field($limit, source: 'METHOD', storage: 'sanitize_text_field');
         return $definitions = [
             'booking_details' => [
-                'pax_regular' => $count,
-                'pax_discount' => $count,
-                'pax_free' => $count,
+                'pax_regular' => self::field(4, 'absint', 0, 'METHOD', storage: 'absint'),
+                'pax_discount' => $optional_count(4),
+                'pax_free' => $optional_count(4),
                 'transport_type' => $text(1),
                 'route' => $text(1),
                 'start_date' => $text(10),
                 'start_hour' => $text(10),
                 'end_date' => $text(10),
                 'end_hour' => $text(10),
-                'additional_time' => self::field(6, 'absint', 0, 'METHOD', storage: 'absint'),
+                'additional_time' => $optional_count(6),
                 'coupon_code' => $text(self::COUPON_MAX_LENGTH),
                 'force_availability' => self::field(5, 'Dy_Params::boolean', false, 'METHOD', storage: 'Dy_Params::boolean'),
             ],
