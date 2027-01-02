@@ -367,9 +367,10 @@ class Dynamic_Aviation_Utilities {
         $title = preg_replace('/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u', '', $title) ?? '';
         $fallback = __('Aircraft', 'dynamicaviation') . ' #' . $post->ID;
         if ($title === '' || $title === '--') $title = $fallback;
+        $oversized = !Dy_WAF::allows(Dynamic_Aviation_Params::scope('aircraft_details'), 'title', $title);
 
         return [
-            'form_title' => Dy_WAF::allows(Dynamic_Aviation_Params::scope('aircraft_details'), 'title', $title) ? $title : $fallback,
+            'form_title' => $oversized ? $fallback : $title,
             'price' => $price,
             'fees_per_person' => $fees,
             'base_fees' => $base_fees,
@@ -377,6 +378,8 @@ class Dynamic_Aviation_Utilities {
             'aircraft' => [
                 'aircraft_id' => $post->ID,
                 'title' => $title,
+                // Distinguish renamed aircraft that share the same short form label.
+                ...($oversized ? ['aircraft_title_hash' => hash('sha256', $title)] : []),
                 'aircraft_seats' => $seats,
                 'aircraft_weight' => sprintf(__('%1$s pounds or %2$s kg', 'dynamicaviation'), $pounds, round($pounds * 0.453592)),
                 'aircraft_url' => esc_url_raw(get_permalink($post->ID)),

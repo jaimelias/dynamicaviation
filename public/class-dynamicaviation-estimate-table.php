@@ -187,6 +187,7 @@ class Dynamic_Aviation_Estimate_Table {
     public function request_form($hide_contact_form)
     {
         $calling_code_picker = wp_unique_id('aviation-calling-code-');
+        $contact_fields = Dynamic_Aviation_Params::fields('contact_details');
         ob_start();
         ?>
 
@@ -205,14 +206,16 @@ class Dynamic_Aviation_Estimate_Table {
                         <div class="pure-u-1 pure-u-md-1-2">
                             <div class="bottom-20">
                                 <label for="aviation-first_name"><?php echo esc_html(__('Name', 'dynamicaviation')); ?></label>
-                                <input type="text" name="first_name" id="aviation-first_name" required autocomplete="section-aviation given-name" data-error="aviation-first_name-error" aria-invalid="false" />
+                                <input type="text" name="first_name" id="aviation-first_name" required
+                                    maxlength="<?php echo (int) $contact_fields['first_name']['waf']['max_length']; ?>" autocomplete="section-aviation given-name" data-error="aviation-first_name-error" aria-invalid="false" />
                                 <p id="aviation-first_name-error" class="small" hidden><?php echo esc_html__('Enter your name.', 'dynamicaviation'); ?></p>								
                             </div>
                         </div>
                         <div class="pure-u-1 pure-u-md-1-2">
                             <div class="bottom-20">
                                 <label for="aviation-lastname"><?php echo esc_html(__('Last Name', 'dynamicaviation')); ?></label>
-                                <input type="text" name="lastname" id="aviation-lastname" required autocomplete="section-aviation family-name" data-error="aviation-lastname-error" aria-invalid="false" />
+                                <input type="text" name="lastname" id="aviation-lastname" required
+                                    maxlength="<?php echo (int) $contact_fields['lastname']['waf']['max_length']; ?>" autocomplete="section-aviation family-name" data-error="aviation-lastname-error" aria-invalid="false" />
                                 <p id="aviation-lastname-error" class="small" hidden><?php echo esc_html__('Enter your last name.', 'dynamicaviation'); ?></p>			
                             </div>
                         </div>
@@ -286,7 +289,7 @@ class Dynamic_Aviation_Estimate_Table {
                                     <div>
                                         <input type="tel" name="phone" id="aviation-phone" required inputmode="numeric"
                                             pattern="<?php echo esc_attr(Dynamic_Aviation_Params::PHONE_PATTERN); ?>"
-                                            maxlength="<?php echo (int) Dynamic_Aviation_Params::fields('contact_details')['phone']['waf']['max_length']; ?>"
+                                            maxlength="<?php echo (int) $contact_fields['phone']['waf']['max_length']; ?>"
                                             autocomplete="section-aviation tel-national" data-error="aviation-phone-error" aria-invalid="false" />
                                         <p id="aviation-phone-error" class="small" hidden><?php echo esc_html__('Enter your phone number.', 'dynamicaviation'); ?></p>
                                     </div>

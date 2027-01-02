@@ -61,6 +61,8 @@ final class Dynamic_Aviation_Params extends Dy_Params
                 'charter_price' => self::field(32, 'floatval', 0.0, validate: static fn(float $v, array $values): bool =>
                     $values['aircraft_id'] > 0 ? $v > 0 : $v === 0.0),
                 'title' => self::field(255, validate: $aircraft),
+                'aircraft_title_hash' => self::field(64, validate: static fn(string $v, array $values): bool =>
+                    $v === '' || ($values['aircraft_id'] > 0 && preg_match('/^[a-f0-9]{64}$/D', $v) === 1)),
             ],
             'contact_details' => $contact,
             'transaction_details' => Dy_Transaction_Params::identity_fields(),

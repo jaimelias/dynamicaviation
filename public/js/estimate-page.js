@@ -46,7 +46,9 @@ const validateAviationEstimateRequest = async () => {
 
 	formFields.forEach(({name, value}) => {
 		const optional = isOneWay && returnFields.includes(name);
+		const limit = thisForm.find(`input[name="${name}"]`)[0]?.maxLength;
 		const invalid = !optional && (!value || value === '--'
+			|| (limit > 0 && value.length > limit)
 			|| (name === 'phone' && thisForm.find('#aviation-phone').is(':invalid'))
 			|| !isValidValue({name, value, thisForm}));
 
