@@ -81,20 +81,7 @@ class Dynamic_Aviation_Price_Table {
 				$aircraft_type_slug = aviation_field('aircraft_type', $post->ID);
 				$aircraft_type = $this->utilities->aircraft_type($aircraft_type_slug);
 
-				$table_price = Dynamic_Aviation_Utilities::rate_rows(aviation_field('aircraft_rates', $post->ID));
-				if (!$table_price) continue;
-
-				// Keep the first base-to-origin fare, including zero. Typed keys preserve strict IATA comparisons.
-				$reposition_prices = [];
-				foreach ($table_price as $rate) {
-					if (($rate[0] ?? '') !== $base_iata) {
-						continue;
-					}
-
-					$reposition_prices[serialize($rate[1] ?? '')] ??= (float) ($rate[3] ?? 0);
-				}
-
-				foreach($table_price as $route_row) {
+				foreach (Dynamic_Aviation_Utilities::listed_rates($post->ID) as $route_row) {
 
 					$html_row = '';
 					$destination_airport_name = '';
@@ -234,13 +221,7 @@ class Dynamic_Aviation_Price_Table {
 
 					$html_row .= '<td>';
 
-					$reposition_price = $base_iata === $origin_iata
-						? 0.0
-						: ($reposition_prices[serialize($origin_iata)] ?? 0.0);
-
-					$display_price = (float) $one_way_price + (float) $reposition_price;
-
-					$html_row .= sprintf('<strong>%s</strong>', esc_html(wrap_money($display_price)));
+					$html_row .= sprintf('<strong>%s</strong>', esc_html(wrap_money($one_way_price)));
 
 
 					if ($fees_per_person > 0) {

@@ -395,8 +395,7 @@ class Dynamic_Aviation_Fly_Page {
 					while ( $wp_query->have_posts() )
 					{
 						$wp_query->the_post();
-						$rates = Dynamic_Aviation_Utilities::rate_rows(aviation_field('aircraft_rates'));
-						foreach ($rates ?? [] as $row) {
+						foreach (Dynamic_Aviation_Utilities::listed_rates(get_the_ID()) as $row) {
 							if ($iata === $row[0] || $iata === $row[1]) $prices[] = (float) $row[3];
 						}
 					}

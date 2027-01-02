@@ -169,8 +169,9 @@ class Dynamic_Aviation_Estimate_Table {
         );
         $cells[] = sprintf('<td>%s</td>', $price_col);
 
-        // Use wp_json_encode for safe JSON, then escape for attribute context.
-        $data_aircraft = esc_attr(wp_json_encode($flight_array));
+        // Keep the full name in the table and email, and send only the validated form label.
+        $flight_array['title'] = $quote['form_title'];
+        $data_aircraft = esc_attr(wp_json_encode($flight_array, JSON_HEX_AMP));
 
         $cells[] = sprintf(
             '<td><button class="strong small button-success pure-button" data-aircraft="%1$s">' .
@@ -283,7 +284,10 @@ class Dynamic_Aviation_Estimate_Table {
                                         <p id="aviation-country-calling-code-error" class="small" hidden><?php echo esc_html__('Choose your country calling code.', 'dynamicaviation'); ?></p>
                                     </div>
                                     <div>
-                                        <input type="number" name="phone" id="aviation-phone" required autocomplete="section-aviation tel-national" data-error="aviation-phone-error" aria-invalid="false" />
+                                        <input type="tel" name="phone" id="aviation-phone" required inputmode="numeric"
+                                            pattern="<?php echo esc_attr(Dynamic_Aviation_Params::PHONE_PATTERN); ?>"
+                                            maxlength="<?php echo (int) Dynamic_Aviation_Params::fields('contact_details')['phone']['waf']['max_length']; ?>"
+                                            autocomplete="section-aviation tel-national" data-error="aviation-phone-error" aria-invalid="false" />
                                         <p id="aviation-phone-error" class="small" hidden><?php echo esc_html__('Enter your phone number.', 'dynamicaviation'); ?></p>
                                     </div>
                                 </div>

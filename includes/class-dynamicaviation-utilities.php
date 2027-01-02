@@ -239,53 +239,77 @@ class Dynamic_Aviation_Utilities {
 		return self::$cache[$cache_key] = $output;
 	}
 
-    /** Blank editor rows are placeholders. Every populated row must have the eight rate columns. */
-    public static function rate_rows(string $value): ?array
+    private static function rate_row(array $row): ?array
+    {
+        if (count($row) !== 8) return null;
+        foreach ([0, 1] as $i) {
+            if (!is_string($row[$i]) || !preg_match('/^[a-zA-Z0-9]{1,12}$/D', $row[$i])) return null;
+            $row[$i] = strtoupper($row[$i]);
+        }
+        if ($row[0] === $row[1]) return null;
+        foreach ([2, 3, 4, 5, 6, 7] as $i) {
+            if (($row[$i] === null || $row[$i] === '') && in_array($i, [4, 5, 7], true)) $row[$i] = 0;
+            if (!is_numeric($row[$i]) || !is_finite((float) $row[$i]) || $row[$i] < 0) return null;
+        }
+        if ((float) $row[6] !== (float) (int) $row[6]) return null;
+        return $row;
+    }
+
+    /** Validate every fare on save, or only the requested legs when reading a route. */
+    public static function rate_rows(string $value, ?array $required_airports = null): ?array
+    {
+        return self::rate_table($value, $required_airports)['rows'] ?? null;
+    }
+
+    private static function rate_table(string $value, ?array $required_airports): ?array
     {
         $table = json_decode(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $rows = $table->aircraft_rates_table ?? null;
         if (!is_array($rows) || !array_is_list($rows) || count($rows) > 100) return null;
 
-        $rates = [];
+        $rates = $index = [];
         foreach ($rows as $row) {
             if (!is_array($row) || !array_is_list($row)) return null;
             if (!array_filter($row, static fn(mixed $v): bool => $v !== '' && $v !== null)) continue;
-            if (count($row) !== 8) return null;
-            foreach ([0, 1] as $i) {
-                if (!is_string($row[$i]) || !preg_match('/^[a-zA-Z0-9]{1,12}$/D', $row[$i])) return null;
-                $row[$i] = strtoupper($row[$i]);
+            $rate = self::rate_row($row);
+            if ($rate !== null) {
+                $rates[] = $rate;
+                [$from, $to] = $rate;
+                // Only the duplicated leg is ambiguous.
+                $index[$from][$to] = $index[$to][$from] = isset($index[$from][$to]) ? false : $rate;
+                continue;
             }
-            if ($row[0] === $row[1]) return null;
-            foreach ([2, 3, 4, 5, 6, 7] as $i) {
-                if (($row[$i] === null || $row[$i] === '') && in_array($i, [4, 5, 7], true)) $row[$i] = 0;
-                if (!is_numeric($row[$i]) || !is_finite((float) $row[$i]) || $row[$i] < 0) return null;
+
+            // An invalid direct fare must not be mistaken for a missing leg and trigger fallback pricing.
+            if ($required_airports === null) return null;
+            $from = is_string($row[0] ?? null) ? strtoupper(trim($row[0])) : '';
+            $to = is_string($row[1] ?? null) ? strtoupper(trim($row[1])) : '';
+            if ($from !== $to && in_array($from, $required_airports, true) && in_array($to, $required_airports, true)) {
+                return null;
             }
-            if ((float) $row[6] !== (float) (int) $row[6]) return null;
-            $rates[] = $row;
+            $index[$from][$to] = $index[$to][$from] = false;
         }
-        return $rates;
+        return ['rows' => $rates, 'index' => $index];
     }
 
-    /** The search table and the email use exactly the same aircraft, legs and fees. */
-    public static function quote(WP_Post $post, array $trip): ?array
+    /** Only advertise explicit one-way fares that can be quoted for at least one passenger. */
+    public static function listed_rates(int $id): array
     {
-        $origin = $trip['aircraft_origin'];
-        $destination = $trip['aircraft_destination'];
-        $pax = $trip['pax_num'];
-        $base = strtoupper(aviation_field('aircraft_base_iata', $post->ID));
-        $capacity = (int) aviation_field('aircraft_passengers', $post->ID);
-        if ($post->post_type !== 'aircrafts' || $base === '' || $origin === $destination
-            || $pax < 1 || $pax > 20 || $pax > $capacity) return null;
+        $base = strtoupper(aviation_field('aircraft_base_iata', $id));
+        if ($base === '' || (int) aviation_field('aircraft_passengers', $id) < 1) return [];
 
-        $rows = self::rate_rows(aviation_field('aircraft_rates', $post->ID));
-        if (!$rows) return null;
-        $rates = [];
-        foreach ($rows as $row) {
-            [$a, $b] = $row;
-            // A duplicate makes only this leg ambiguous. Other routes can still be quoted.
-            $rates[$a][$b] = $rates[$b][$a] = isset($rates[$a][$b]) ? false : $row;
+        $table = self::rate_table(aviation_field('aircraft_rates', $id), []);
+        $offers = [];
+        foreach ($table['rows'] ?? [] as [$origin, $destination]) {
+            $fare = self::route_fare($table['index'], $base, $origin, $destination);
+            if ($fare) $offers[] = $fare;
         }
+        return $offers;
+    }
 
+    /** Keep the service row's seats, weight and base fees, including positioning in the one-way charges. */
+    private static function route_fare(array $rates, string $base, string $origin, string $destination): ?array
+    {
         $direct = $rates[$origin][$destination] ?? null;
         if ($direct === false) return null;
         if ($origin === $base || $destination === $base) {
@@ -306,24 +330,53 @@ class Dynamic_Aviation_Utilities {
         }
 
         $service = $direct ?? $legs[0];
+        $service[3] = array_sum(array_column($legs, 3));
+        $service[4] = array_sum(array_column($legs, 4));
+        if ($service[2] <= 0 || $service[3] <= 0 || $service[6] < 1
+            || !is_finite($service[3] + $service[4] + $service[5])) return null;
+        return $service;
+    }
+
+    /** The search table and the email use exactly the same aircraft, legs and fees. */
+    public static function quote(WP_Post $post, array $trip): ?array
+    {
+        $origin = $trip['aircraft_origin'];
+        $destination = $trip['aircraft_destination'];
+        $pax = $trip['pax_num'];
+        $base = strtoupper(aviation_field('aircraft_base_iata', $post->ID));
+        $capacity = (int) aviation_field('aircraft_passengers', $post->ID);
+        if ($post->post_type !== 'aircrafts' || $base === '' || $origin === $destination
+            || $pax < 1 || $pax > 20 || $pax > $capacity) return null;
+
+        $table = self::rate_table(aviation_field('aircraft_rates', $post->ID), [$base, $origin, $destination]);
+        if (!$table) return null;
+        $service = self::route_fare($table['index'], $base, $origin, $destination);
+        if (!$service) return null;
+
         $seats = (int) $service[6];
         $trips = $trip['aircraft_flight'] === 1 ? 2 : 1;
-        $price = $trips * array_sum(array_column($legs, 3));
-        $fees = $trips * array_sum(array_column($legs, 4));
+        $price = $trips * $service[3];
+        $fees = $trips * $service[4];
         $base_fees = (float) $service[5];
         $total = $price + $base_fees + $fees * $pax;
-        if ($price <= 0 || $service[2] <= 0 || $pax > $seats || !is_finite($total)) return null;
+        if ($pax > $seats || !is_finite($total)) return null;
 
         $pounds = (float) $service[7];
-        $title = sanitize_text_field($post->post_title);
+        $title = sanitize_text_field(html_entity_decode($post->post_title, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        // Match the browser's trim, including nonbreaking spaces.
+        $title = preg_replace('/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u', '', $title) ?? '';
+        $fallback = __('Aircraft', 'dynamicaviation') . ' #' . $post->ID;
+        if ($title === '' || $title === '--') $title = $fallback;
+
         return [
+            'form_title' => Dy_WAF::allows(Dynamic_Aviation_Params::scope('aircraft_details'), 'title', $title) ? $title : $fallback,
             'price' => $price,
             'fees_per_person' => $fees,
             'base_fees' => $base_fees,
             'duration' => (float) $service[2],
             'aircraft' => [
                 'aircraft_id' => $post->ID,
-                'title' => $title !== '' ? $title : __('Aircraft', 'dynamicaviation') . ' #' . $post->ID,
+                'title' => $title,
                 'aircraft_seats' => $seats,
                 'aircraft_weight' => sprintf(__('%1$s pounds or %2$s kg', 'dynamicaviation'), $pounds, round($pounds * 0.453592)),
                 'aircraft_url' => esc_url_raw(get_permalink($post->ID)),

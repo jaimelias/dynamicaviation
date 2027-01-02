@@ -224,7 +224,7 @@ class Dynamic_Aviation_Submit
         $aircraft = $quote['aircraft'] ?? null;
         if (!$aircraft || $aircraft['aircraft_seats'] !== $submitted['aircraft_seats']
             || $aircraft['charter_price'] !== round($submitted['charter_price'], 2)
-            || $aircraft['title'] !== $submitted['title']
+            || $quote['form_title'] !== $submitted['title']
             || $aircraft['aircraft_url'] !== $submitted['aircraft_url']
             || $aircraft['aircraft_weight'] !== $submitted['aircraft_weight']) {
             dy_errors::add(__('This flight quote has changed or is unavailable. Please search again.', 'dynamicaviation'), 409);

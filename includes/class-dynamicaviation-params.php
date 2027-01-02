@@ -4,6 +4,8 @@ if (!defined('WPINC')) exit;
 
 final class Dynamic_Aviation_Params extends Dy_Params
 {
+    public const PHONE_PATTERN = '0*[1-9][0-9]*';
+
     public static function scope(string $category): string
     {
         return $category === 'transaction_details'
@@ -16,11 +18,10 @@ final class Dynamic_Aviation_Params extends Dy_Params
         $airport = static fn(string $value): bool => preg_match('/^[A-Z0-9]{1,12}$/D', $value) === 1;
         $aircraft = static fn(string $value, array $values): bool => $values['aircraft_id'] > 0 ? $value !== '' : $value === '';
         $contact = Dy_Transaction_Params::contact_fields('POST');
-        foreach (['phone', 'country_calling_code'] as $key) {
-            // Keep formatting in emails. The existing submission rule requires a positive integer.
-            $contact[$key]['form']['validate'] = static fn(string $value): bool =>
-                filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false;
-        }
+        $contact['phone']['form']['validate'] = static fn(string $value): bool =>
+            preg_match('/^' . self::PHONE_PATTERN . '$/D', $value) === 1;
+        $contact['country_calling_code']['form']['validate'] = static fn(string $value): bool =>
+            filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false;
         $contact['repeat_email']['form']['validate'] = static fn(string $value, array $values): bool =>
             is_email($value) && $value === $values['email'];
 

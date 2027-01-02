@@ -3,6 +3,7 @@ jQuery(() => {
 	const form = jQuery('#aircraft_booking_request');
 	form.on('input.aviationErrors change.aviationErrors', '[name][data-error]', event => {
 		const field = event.currentTarget;
+		if (field.name === 'phone') field.value = field.value.replace(/[\s().-]/g, '');
 		if (field.name === 'country_calling_code' && !isValidValue({name: field.name, value: field.value, thisForm: form})) return;
 		jQuery(field).removeClass('invalid_field');
 		syncAviationEstimateErrors(form);
@@ -45,7 +46,9 @@ const validateAviationEstimateRequest = async () => {
 
 	formFields.forEach(({name, value}) => {
 		const optional = isOneWay && returnFields.includes(name);
-		const invalid = !optional && (!value || value === '--' || !isValidValue({name, value, thisForm}));
+		const invalid = !optional && (!value || value === '--'
+			|| (name === 'phone' && thisForm.find('#aviation-phone').is(':invalid'))
+			|| !isValidValue({name, value, thisForm}));
 
 		// Any invalid value blocks submission. The last value controls the group's styling.
 		if (invalid) invalids.add(name);

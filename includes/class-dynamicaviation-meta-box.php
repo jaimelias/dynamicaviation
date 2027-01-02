@@ -7,6 +7,7 @@ class Dynamic_Aviation_Meta_Box
 	public function __construct()
 	{
 		add_action( 'save_post', [$this, 'save'] );
+		add_action('admin_notices', [$this, 'notice']);
 		add_action( 'add_meta_boxes', [$this, 'add_meta_box'] );
 	}
 
@@ -155,6 +156,24 @@ class Dynamic_Aviation_Meta_Box
 	<?php
 	}
 
+	private static function notice_key(int $post_id): string
+	{
+		return 'dy_aircraft_settings_' . get_current_user_id() . '_' . $post_id;
+	}
+
+	public function notice(): void
+	{
+		global $post;
+		if (get_current_screen()?->base !== 'post' || empty($post->ID)) return;
+		$key = self::notice_key($post->ID);
+		$errors = get_transient($key);
+		if (!$errors) return;
+
+		delete_transient($key);
+		$message = __('Aircraft settings were not saved.', 'dynamicaviation') . ' ' . implode(' ', $errors);
+		wp_admin_notice(esc_html($message), ['type' => 'error']);
+	}
+
 	public function save(int $post_id): void
 	{
 		if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
@@ -163,9 +182,17 @@ class Dynamic_Aviation_Meta_Box
 
 		$values = Dynamic_Aviation_Params::group('admin_details');
 		$errors = Dynamic_Aviation_Params::errors('admin_details', $values);
+		$notice_key = self::notice_key($post_id);
+		if ($errors) {
+			dy_errors::add($errors);
+			set_transient($notice_key, array_values($errors), MINUTE_IN_SECONDS);
+			return;
+		}
+
+		delete_transient($notice_key);
 		unset($values['aviation_nonce']);
 		foreach ($values as $key => $value) {
-			if (!post_has($key) || isset($errors[$key])) continue;
+			if (!post_has($key)) continue;
 			$stored = $key === 'aircraft_flights' ? $value : wp_slash(esc_attr($value));
 			update_post_meta($post_id, $key, $stored);
 		}
