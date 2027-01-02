@@ -315,6 +315,7 @@ class Dynamic_Aviation_Utilities {
         if ($price <= 0 || $service[2] <= 0 || $pax > $seats || !is_finite($total)) return null;
 
         $pounds = (float) $service[7];
+        $title = sanitize_text_field($post->post_title);
         return [
             'price' => $price,
             'fees_per_person' => $fees,
@@ -322,7 +323,7 @@ class Dynamic_Aviation_Utilities {
             'duration' => (float) $service[2],
             'aircraft' => [
                 'aircraft_id' => $post->ID,
-                'title' => sanitize_text_field($post->post_title),
+                'title' => $title !== '' ? $title : __('Aircraft', 'dynamicaviation') . ' #' . $post->ID,
                 'aircraft_seats' => $seats,
                 'aircraft_weight' => sprintf(__('%1$s pounds or %2$s kg', 'dynamicaviation'), $pounds, round($pounds * 0.453592)),
                 'aircraft_url' => esc_url_raw(get_permalink($post->ID)),

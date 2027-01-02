@@ -106,7 +106,7 @@ class Dynamic_Aviation_Estimate_Table {
         $thumbnail   = get_the_post_thumbnail(
             $post->ID,
             [100, 100],
-            ['class' => 'img-responsive', 'alt' => esc_attr($post->post_title)]
+            ['class' => 'img-responsive', 'alt' => esc_attr($flight_array['title'])]
         );
 
         // Aircraft column
@@ -119,7 +119,7 @@ class Dynamic_Aviation_Estimate_Table {
             '<strong>%4$s %5$s</strong><br/>' .
             '<small>%6$s %7$s</small>',
             esc_html($aircraft_url),
-            esc_html($post->post_title),
+            esc_html($flight_array['title']),
             esc_html($aircraft_type),
             esc_html($seats),
             esc_html(__('passengers', 'dynamicaviation')),
